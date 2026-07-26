@@ -1,0 +1,2521 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>inspocraft.ai — Independent Slide Prompt Engine</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=Playfair+Display:wght@700&display=swap');
+
+        :root {
+            --bg-dark: #0A0A0A;
+            --accent: #F59E0B;
+            --accent-light: rgba(245, 158, 11, 0.1);
+            --bg-sidebar: #f8f8f7;
+            --border-color: #e0e0e0;
+            --text-dark: #333;
+            --text-light: #fff;
+            --text-muted: #888;
+            --error-red: #EF4444;
+            --error-bg: #FEF2F2;
+            --font-logo: 'Playfair Display', serif;
+            --font-ui: 'DM Sans', sans-serif;
+            --radius-card: 12px;
+            --radius-sm: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-ui);
+            background-color: #fff;
+            color: var(--text-dark);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* HEADER */
+        header {
+            background-color: var(--bg-dark);
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .dot-accent {
+            width: 10px;
+            height: 10px;
+            background-color: var(--accent);
+            border-radius: 50%;
+        }
+
+        .logo-text {
+            font-family: var(--font-logo);
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-light);
+        }
+
+        .subtitle {
+            font-size: 11px;
+            color: var(--text-muted);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-weight: 500;
+        }
+
+        .badge-ai {
+            background-color: #1a1a1a;
+            border: 1px solid #333;
+            color: #aaa;
+            font-size: 11px;
+            border-radius: 20px;
+            padding: 4px 10px;
+            font-weight: 500;
+        }
+
+        /* HEADER ACTIONS & BACK BUTTON */
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn-header-back {
+            background-color: transparent;
+            border: 1px solid #333;
+            color: #ccc;
+            font-size: 11px;
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            font-family: var(--font-ui);
+        }
+
+        .btn-header-back:hover {
+            background-color: #333;
+            color: #fff;
+        }
+
+        /* LAYOUT */
+        .layout-container {
+            display: flex;
+            flex: 1;
+            height: calc(100vh - 60px);
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 340px;
+            background-color: var(--bg-sidebar);
+            border-right: 0.5px solid var(--border-color);
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* CUSTOM SCROLLBAR */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #ddd; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #bbb; }
+
+        .section {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding-bottom: 24px;
+            border-bottom: 0.5px solid var(--border-color);
+        }
+        .section:last-child { border-bottom: none; padding-bottom: 0; }
+
+        .section-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+        }
+
+        .req { color: var(--accent); margin-left: 4px; }
+
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 0.5px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            font-family: var(--font-ui);
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s;
+            background: #fff;
+        }
+
+        input[type="text"]:focus, textarea:focus {
+            border-color: var(--accent);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 64px;
+        }
+
+        .char-counter {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-align: right;
+            margin-top: 2px;
+        }
+        .char-counter.warning { color: var(--accent); font-weight: 600; }
+
+        /* GRID SELECTORS */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .selectable-card {
+            border: 0.5px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 10px;
+            background: #fff;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .selectable-card:hover { border-color: #bbb; }
+        .selectable-card.active {
+            border-color: var(--accent);
+            background-color: var(--accent-light);
+        }
+
+        .card-title { font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+        .card-desc { font-size: 10px; color: var(--text-muted); line-height: 1.3; }
+
+        /* PILLS */
+        .pill-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .pill {
+            padding: 6px 12px;
+            border: 0.5px solid var(--border-color);
+            border-radius: 20px;
+            font-size: 12px;
+            background: #fff;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .pill:hover { border-color: #aaa; }
+        .pill.active {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            border-color: var(--bg-dark);
+        }
+
+        /* RATIO CARDS */
+        .ratio-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 8px;
+            border: 0.5px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            background: #fff;
+        }
+        .ratio-card.active {
+            border-color: var(--accent);
+            background-color: var(--accent-light);
+        }
+        .ratio-box {
+            border: 1.5px solid #ccc;
+            border-radius: 2px;
+        }
+        .ratio-card.active .ratio-box { border-color: var(--accent); }
+        .ratio-1-1 { width: 24px; height: 24px; }
+        .ratio-4-5 { width: 20px; height: 25px; }
+        .ratio-9-16 { width: 14px; height: 25px; }
+        .ratio-label { font-size: 11px; font-weight: 600; }
+        .ratio-sub { font-size: 9px; color: var(--text-muted); }
+
+        /* UPLOAD ZONE */
+        .upload-zone {
+            border: 1px dashed #ccc;
+            border-radius: var(--radius-sm);
+            padding: 14px;
+            text-align: center;
+            background: #fafafa;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .upload-zone:hover { background: #f0f0f0; border-color: #aaa; }
+        .upload-zone input[type="file"] {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            opacity: 0; cursor: pointer;
+        }
+        .upload-icon { font-size: 20px; margin-bottom: 4px; color: #888; }
+        .upload-text { font-size: 12px; font-weight: 500; }
+        .upload-hint { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+
+        .photo-list { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+        .photo-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 8px;
+            background: #fff;
+            border: 0.5px solid var(--border-color);
+            border-radius: var(--radius-sm);
+        }
+        .photo-info { display: flex; align-items: center; gap: 8px; }
+        .photo-thumb { width: 32px; height: 32px; border-radius: 4px; object-fit: cover; }
+        .photo-name { font-size: 11px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .photo-badge { font-size: 9px; background: #eee; padding: 2px 6px; border-radius: 10px; color: #555; }
+        .btn-remove { background: none; border: none; color: #ff4d4f; cursor: pointer; font-size: 14px; padding: 0 4px; }
+
+        /* COLOR SCHEME */
+        .color-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 4px 0;
+        }
+        .color-circle {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.2s, border 0.2s;
+            border: 1px solid #ddd;
+        }
+        .color-circle.active {
+            border: 2px solid #333;
+            transform: scale(1.15);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        /* TOGGLE SWITCH */
+        .toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .toggle-label { font-size: 12px; color: var(--text-dark); }
+        .toggle-switch {
+            width: 36px;
+            height: 20px;
+            background-color: #ccc;
+            border-radius: 20px;
+            position: relative;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .toggle-switch.active { background-color: var(--accent); }
+        .toggle-dot {
+            width: 14px;
+            height: 14px;
+            background-color: #fff;
+            border-radius: 50%;
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            transition: transform 0.3s;
+        }
+        .toggle-switch.active .toggle-dot { transform: translateX(16px); }
+
+        /* GENERATE BUTTON */
+        .btn-generate {
+            width: 100%;
+            padding: 14px;
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            transition: transform 0.2s;
+            margin-top: 10px;
+        }
+        .btn-generate:hover { transform: translateY(-1px); }
+        .btn-generate:disabled { background-color: #999; cursor: not-allowed; transform: none; }
+        .btn-generate .dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; }
+        
+        /* LOADING */
+        .loading-dots { display: none; gap: 4px; }
+        .btn-generate.loading .btn-text, .btn-generate.loading .dot, .btn-generate.loading svg { display: none; }
+        .btn-generate.loading .loading-dots { display: flex; }
+        .loading-dot {
+            width: 6px; height: 6px; background: var(--accent); border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .loading-dot:nth-child(1) { animation-delay: -0.32s; }
+        .loading-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0.6); } 40% { transform: scale(1); } }
+
+        /* OUTPUT PANEL */
+        .output-panel {
+            flex: 1;
+            background-color: #fff;
+            overflow-y: auto;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-muted);
+            text-align: center;
+        }
+        .empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+        .empty-text { font-size: 16px; font-weight: 500; margin-bottom: 8px; color: #555; }
+        .empty-hint { font-size: 13px; max-width: 300px; line-height: 1.5; }
+
+        /* ERROR BANNER */
+        .error-banner {
+            display: none;
+            background-color: var(--error-bg);
+            border: 1px solid var(--error-red);
+            color: var(--error-red);
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 16px;
+            font-size: 13px;
+            align-items: center;
+            gap: 8px;
+        }
+        .error-banner.visible { display: flex; }
+
+        /* INSTRUCTION BANNER */
+        .instruction-banner {
+            background-color: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: #1D4ED8;
+            padding: 14px 18px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            line-height: 1.5;
+        }
+        .instruction-banner .icon {
+            font-size: 18px;
+        }
+        .instruction-banner b {
+            font-weight: 700;
+        }
+
+        .output-content {
+            display: none;
+            padding: 32px 40px;
+            flex-direction: column;
+            gap: 24px;
+        }
+        .output-content.visible { display: flex; }
+
+        /* OUTPUT HEADER */
+        .out-header { display: flex; justify-content: space-between; align-items: flex-start; }
+        .out-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+        .out-meta { font-size: 12px; color: var(--text-muted); }
+        .out-actions { display: flex; gap: 8px; }
+        .btn-action {
+            padding: 8px 16px; font-size: 12px; font-weight: 600; border-radius: var(--radius-sm); cursor: pointer; border: 1px solid var(--border-color); background: #fff; transition: all 0.2s;
+        }
+        .btn-action.primary { background: var(--bg-dark); color: #fff; border-color: var(--bg-dark); }
+        .btn-action:hover { opacity: 0.9; }
+
+        /* FLOW PREVIEW BAR */
+        .flow-preview { display: flex; align-items: center; gap: 12px; overflow-x: auto; padding-bottom: 8px; }
+        .flow-step { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+        .flow-chip { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        .flow-num { width: 24px; height: 24px; background: var(--bg-dark); color: var(--accent); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+        .flow-label { font-size: 10px; font-weight: 600; color: #555; text-align: center; max-width: 90px; }
+        .flow-arrow { color: #ccc; font-size: 14px; margin-top: -16px; }
+
+        /* SLIDE CARDS */
+        .slide-list { display: flex; flex-direction: column; gap: 24px; }
+        .slide-card { border: 1px solid var(--border-color); border-radius: var(--radius-card); overflow: hidden; }
+        .slide-header { background: #fafafa; padding: 12px 16px; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); gap: 12px; }
+        .slide-num-box { background: var(--bg-dark); color: var(--accent); width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 6px; font-weight: 700; font-size: 12px; }
+        .slide-name { font-weight: 600; font-size: 14px; flex: 1; }
+        
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+        .bg-hero { background: rgba(245, 158, 11, 0.2); color: #B45309; }
+        .bg-problem { background: rgba(249, 115, 22, 0.2); color: #C2410C; }
+        .bg-solution { background: rgba(34, 197, 94, 0.2); color: #15803D; }
+        .bg-feature { background: rgba(132, 204, 22, 0.2); color: #4D7C0F; }
+        .bg-info { background: rgba(59, 130, 246, 0.2); color: #1D4ED8; }
+        .bg-testimonial { background: rgba(168, 85, 247, 0.2); color: #7E22CE; }
+        .bg-cta { background: rgba(236, 72, 153, 0.2); color: #BE185D; }
+        .bg-setup { background: rgba(59, 130, 246, 0.2); color: #1D4ED8; }
+        .bg-data { background: rgba(14, 165, 233, 0.2); color: #0369A1; }
+        .bg-strategy { background: rgba(16, 185, 129, 0.2); color: #047857; }
+        .bg-story { background: rgba(139, 92, 246, 0.2); color: #5B21B6; }
+
+        .slide-body { position: relative; background: var(--bg-dark); padding: 20px; }
+        .slide-prompt { font-family: monospace; font-size: 13px; color: #ddd; white-space: pre-wrap; line-height: 1.6; margin: 0; overflow-x: auto; }
+        .btn-copy-small { position: absolute; top: 12px; right: 12px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 4px 10px; font-size: 11px; border-radius: 4px; cursor: pointer; transition: all 0.2s; }
+        .btn-copy-small:hover { background: rgba(255,255,255,0.2); }
+
+        @media (max-width: 768px) {
+            .layout-container { flex-direction: column; overflow-y: auto; height: auto; display: block; }
+            .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border-color); max-height: none; overflow: visible; }
+            .output-panel { overflow: visible; max-height: none; }
+            body { overflow: auto; }
+        }
+
+        .hidden { display: none !important; }
+
+        /* WORKSPACE SELECTION */
+        .workspace-view {
+            flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 40px 24px; background-color: #fafafa; overflow-y: auto; height: 100vh; width: 100%;
+        }
+        .ws-header { text-align: center; margin-bottom: 48px; }
+        .ws-logo-area { display: inline-flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 16px; }
+        .ws-logo-text { font-family: var(--font-logo); font-size: 28px; font-weight: 700; color: var(--bg-dark); }
+        .ws-subtitle-top { font-size: 12px; color: var(--text-muted); letter-spacing: 2px; text-transform: uppercase; font-weight: 600; margin-bottom: 32px;}
+        .ws-title { font-size: 32px; font-weight: 700; color: var(--text-dark); margin-bottom: 12px; }
+        .ws-subtitle { font-size: 16px; color: var(--text-muted); }
+
+        .ws-grid { display: flex; gap: 24px; max-width: 900px; width: 100%; justify-content: center; }
+        .ws-card {
+            background: #fff; border: 1.5px solid var(--border-color); border-radius: var(--radius-card);
+            padding: 32px; flex: 1; max-width: 400px; display: flex; flex-direction: column; gap: 16px;
+            cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.02); position: relative;
+        }
+        .ws-card:hover { transform: translateY(-6px); border-color: var(--accent); box-shadow: 0 12px 24px rgba(0,0,0,0.08); }
+        
+        .ws-badge {
+            position: absolute; top: -12px; right: 24px; background: var(--bg-dark); color: var(--accent);
+            font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 6px 12px; border-radius: 20px;
+            letter-spacing: 1px;
+        }
+
+        .ws-card-icon { font-size: 40px; margin-bottom: 8px; }
+        .ws-card-title { font-size: 20px; font-weight: 700; color: var(--bg-dark); }
+        .ws-card-desc { font-size: 14px; color: var(--text-muted); line-height: 1.6; flex: 1; }
+        
+        .ws-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+        .ws-tag { font-size: 11px; padding: 4px 10px; background: #f0f0f0; color: #555; border-radius: 20px; font-weight: 600; }
+        
+        .ws-btn {
+            padding: 14px 24px; background-color: var(--bg-dark); color: var(--text-light);
+            border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600;
+            cursor: pointer; transition: all 0.2s; text-align: center; width: 100%;
+            display: flex; justify-content: center; align-items: center; gap: 8px;
+        }
+        .ws-card:hover .ws-btn { background-color: var(--accent); color: var(--bg-dark); }
+        
+        /* CARD 2 - DISABLED / COMING SOON */
+        .ws-card.disabled { border-color: var(--border-color); cursor: default; }
+        .ws-card.disabled:hover { transform: none; border-color: var(--border-color); box-shadow: 0 4px 12px rgba(0,0,0,0.02); cursor: pointer; }
+        .ws-card.disabled .ws-btn { background-color: #e0e0e0; color: #888; cursor: not-allowed; }
+        .ws-card.disabled:hover .ws-btn { background-color: #e0e0e0; color: #888; }
+        
+        /* MODAL */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5);
+            display: flex; align-items: center; justify-content: center; z-index: 1000;
+            opacity: 0; visibility: hidden; transition: all 0.3s; backdrop-filter: blur(4px);
+        }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        .modal-content {
+            background: #fff; padding: 32px; border-radius: var(--radius-card); max-width: 400px; width: 90%;
+            text-align: center; transform: translateY(20px); transition: all 0.3s; box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+        .modal-overlay.active .modal-content { transform: translateY(0); }
+        .modal-icon { font-size: 48px; margin-bottom: 16px; }
+        .modal-title { font-size: 20px; font-weight: 700; margin-bottom: 12px; }
+        .modal-desc { font-size: 14px; color: var(--text-muted); line-height: 1.6; margin-bottom: 24px; }
+        .modal-btn {
+            padding: 12px 24px; background-color: var(--bg-dark); color: var(--text-light);
+            border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+        }
+        .modal-btn:hover { background-color: var(--accent); color: var(--bg-dark); }
+
+        /* PITCH DECK ENGINE FEEDBACK STYLES */
+        .analysis-item { display: flex; align-items: flex-start; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border-color); }
+        .analysis-item:last-child { padding-bottom: 0; border-bottom: none; }
+        .analysis-icon { font-size: 16px; margin-top: 2px; }
+        .analysis-text { font-size: 13px; line-height: 1.5; color: var(--text-dark); }
+        .analysis-text b { font-size: 14px; color: var(--bg-dark); }
+        .text-muted { color: var(--text-muted); }
+        
+        /* STRATEGY PREVIEW ANIMATION */
+        .fade-update { animation: fadeUpdate 0.5s ease; }
+        @keyframes fadeUpdate {
+            0% { opacity: 0; transform: translateY(4px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 768px) {
+            .ws-grid { flex-direction: column; align-items: center; padding: 0 16px; }
+            .ws-card { max-width: 100%; width: 100%; }
+            .ws-title { font-size: 24px; }
+            .workspace-view { padding: 32px 16px; height: auto; min-height: 100vh; justify-content: flex-start; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="workspace-view" class="workspace-view">
+        <div class="ws-header">
+            <div class="ws-logo-area">
+                <div class="dot-accent"></div>
+                <div class="ws-logo-text">inspocraft.ai</div>
+            </div>
+            <div class="ws-subtitle-top">Independent Slide Prompt Engine</div>
+            <h1 class="ws-title">Apa yang ingin kamu buat hari ini?</h1>
+            <p class="ws-subtitle">Pilih workspace yang sesuai dengan kebutuhanmu.</p>
+        </div>
+        
+        <div class="ws-grid">
+            <!-- Card 1: Carousel Marketing -->
+            <div class="ws-card" onclick="CarouselApp.openCarouselWorkspace()">
+                <div class="ws-card-icon">📱</div>
+                <h2 class="ws-card-title">Carousel Marketing</h2>
+                <p class="ws-card-desc">Buat carousel marketing untuk promosi, edukasi, branding, penjualan, social media, dan berbagai kebutuhan bisnis.</p>
+                <div class="ws-tags">
+                    <span class="ws-tag">promosi</span>
+                    <span class="ws-tag">edukasi</span>
+                    <span class="ws-tag">branding</span>
+                </div>
+                <button class="ws-btn">Masuk &rarr;</button>
+            </div>
+
+            <!-- Card 2: Pitch Deck & Proposal -->
+            <div class="ws-card" onclick="PitchDeckApp.openWorkspace()">
+                <div class="ws-card-icon">🎬</div>
+                <h2 class="ws-card-title">Pitch Deck & Proposal</h2>
+                <p class="ws-card-desc">Buat pitch deck profesional untuk film, startup, business proposal, event, game, YouTube, buku, dan berbagai kebutuhan presentasi.</p>
+                <div class="ws-tags">
+                    <span class="ws-tag">film</span>
+                    <span class="ws-tag">startup</span>
+                    <span class="ws-tag">proposal</span>
+                </div>
+                <button class="ws-btn">Masuk &rarr;</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="cs-modal" class="modal-overlay" onclick="if(event.target===this) CarouselApp.closeComingSoonModal()">
+        <div class="modal-content">
+            <div class="modal-icon">🚧</div>
+            <h3 class="modal-title">Segera Hadir</h3>
+            <p class="modal-desc">Pitch Deck & Proposal sedang dalam tahap pengembangan dan akan segera hadir.</p>
+            <button class="modal-btn" onclick="CarouselApp.closeComingSoonModal()">Tutup</button>
+        </div>
+    </div>
+
+    <header id="app-header" class="hidden">
+        <div class="logo-area">
+            <div class="dot-accent"></div>
+            <div class="logo-text" id="app-logo-text">inspocraft.ai</div>
+            <div class="subtitle" id="app-subtitle">Independent Slide Prompt Engine</div>
+        </div>
+        <div class="header-actions">
+            <div class="badge-ai">AI-Powered</div>
+            <button class="btn-header-back" onclick="CarouselApp.backToWorkspace()">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                Kembali
+            </button>
+        </div>
+    </header>
+
+    <div id="app-layout" class="layout-container hidden">
+        <!-- SIDEBAR FORM -->
+        <aside class="sidebar">
+            
+            <!-- SECTION 1 -->
+            <div class="section">
+                <div class="section-label">Brand Identity</div>
+                
+                <div class="form-group">
+                    <label>Nama Brand <span class="req">*</span></label>
+                    <input type="text" id="brandName" placeholder="cth: Wanderlust Travel Co." maxlength="60" oninput="CarouselApp.updateCharCount('brandName', 60)">
+                    <div class="char-counter" id="brandName-count">0 / 60</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Tagline / Headline Utama <span class="req">*</span></label>
+                    <input type="text" id="headline" placeholder="cth: Jelajahi Dunia, Temukan Dirimu" maxlength="80" oninput="CarouselApp.updateCharCount('headline', 80)">
+                    <div class="char-counter" id="headline-count">0 / 80</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Niche / Industri <span class="req">*</span></label>
+                    <div class="grid-2" id="nicheGrid">
+                        <div class="selectable-card active" data-val="travel"><div class="card-title">✈️ Travel</div><div class="card-desc">Travel & Wisata</div></div>
+                        <div class="selectable-card" data-val="culinary"><div class="card-title">🍔 Kuliner</div><div class="card-desc">F&B, Resto, Cafe</div></div>
+                        <div class="selectable-card" data-val="fashion"><div class="card-title">👗 Fashion</div><div class="card-desc">Apparel & Style</div></div>
+                        <div class="selectable-card" data-val="property"><div class="card-title">🏠 Properti</div><div class="card-desc">Real Estate & Kos</div></div>
+                        <div class="selectable-card" data-val="tech"><div class="card-title">💻 Teknologi</div><div class="card-desc">SaaS & Gadget</div></div>
+                        <div class="selectable-card" data-val="beauty"><div class="card-title">✨ Beauty</div><div class="card-desc">Skincare & Makeup</div></div>
+                        <div class="selectable-card" data-val="education"><div class="card-title">📚 Edukasi</div><div class="card-desc">Kursus & Sekolah</div></div>
+                        <div class="selectable-card" data-val="other"><div class="card-title">📦 Lainnya</div><div class="card-desc">Umum / Bisnis</div></div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Brand Positioning (Tier) <span class="req">*</span></label>
+                    <div class="grid-2" id="positioningGrid">
+                        <div class="selectable-card" data-val="budget"><div class="card-title">🛒 Budget / Mass</div><div class="card-desc">Practical, Promotional</div></div>
+                        <div class="selectable-card" data-val="mid_market"><div class="card-title">💼 Mid-Market</div><div class="card-desc">Commercial, Trustworthy</div></div>
+                        <div class="selectable-card active" data-val="premium"><div class="card-title">✨ Premium</div><div class="card-desc">Sophisticated, Clean</div></div>
+                        <div class="selectable-card" data-val="luxury"><div class="card-title">💎 Luxury</div><div class="card-desc">Exclusive, Minimal</div></div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Brand Recognition Level <span class="req">*</span></label>
+                    <div class="grid-2" id="recognitionGrid">
+                        <div class="selectable-card" data-val="known"><div class="card-title">🌍 Known Brand</div><div class="card-desc">Apple, Nike, dll</div></div>
+                        <div class="selectable-card active" data-val="local"><div class="card-title">📍 Local Brand</div><div class="card-desc">UMKM / Lokal</div></div>
+                        <div class="selectable-card" data-val="new"><div class="card-title">✨ New Brand</div><div class="card-desc">Belum dikenal</div></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 2 -->
+            <div class="section">
+                <div class="section-label">Jumlah & Foto Carousel</div>
+                
+                <div class="form-group">
+                    <label>Jumlah Slide (Visual) <span class="req">*</span></label>
+                    <div class="pill-group" id="slidePills">
+                        <div class="pill" data-val="5">5 Slide</div>
+                        <div class="pill active" data-val="6">6 Slide</div>
+                        <div class="pill" data-val="7">7 Slide</div>
+                        <div class="pill" data-val="8">8 Slide</div>
+                        <div class="pill" data-val="9">9 Slide</div>
+                        <div class="pill" data-val="10">10 Slide</div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Upload Foto (Opsional)</label>
+                    <div class="upload-zone" id="uploadZone">
+                        <div class="upload-icon">📸</div>
+                        <div class="upload-text">Klik atau drag foto ke sini</div>
+                        <div class="upload-hint">PNG/JPG/WebP maks 5MB</div>
+                        <input type="file" id="fileInput" multiple accept="image/*">
+                    </div>
+                    <div class="photo-list" id="photoList"></div>
+                </div>
+            </div>
+
+            <!-- SECTION 3 -->
+            <div class="section">
+                <div class="section-label">Konten, Pesan & Emosi</div>
+                
+                <div class="form-group">
+                    <label>Tujuan Kampanye Utama <span class="req">*</span></label>
+                    <div class="grid-2" id="goalGrid">
+                        <div class="selectable-card active" data-val="awareness"><div class="card-title">🌟 Awareness</div><div class="card-desc">Brand recall</div></div>
+                        <div class="selectable-card" data-val="education"><div class="card-title">📚 Edukasi</div><div class="card-desc">Insight & Solusi</div></div>
+                        <div class="selectable-card" data-val="lead_gen"><div class="card-title">🧲 Lead Gen</div><div class="card-desc">Capture Inquiries</div></div>
+                        <div class="selectable-card" data-val="sales"><div class="card-title">💰 Penjualan</div><div class="card-desc">Direct Conversion</div></div>
+                        <div class="selectable-card" data-val="promo"><div class="card-title">🏷️ Promo</div><div class="card-desc">Urgency & Offer</div></div>
+                        <div class="selectable-card" data-val="launch"><div class="card-title">🚀 Peluncuran</div><div class="card-desc">New Product</div></div>
+                        <div class="selectable-card" data-val="branding"><div class="card-title">✨ Branding</div><div class="card-desc">Identity & Emotion</div></div>
+                        <div class="selectable-card" data-val="testimonial"><div class="card-title">💬 Testimoni</div><div class="card-desc">Trust & Proof</div></div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Emotional Angle <span class="req">*</span></label>
+                    <div class="pill-group" id="emotionPills">
+                        <div class="pill active" data-val="trust">Trust</div>
+                        <div class="pill" data-val="transformation">Transformation</div>
+                        <div class="pill" data-val="prestige">Prestige</div>
+                        <div class="pill" data-val="luxury">Luxury</div>
+                        <div class="pill" data-val="safety">Safety</div>
+                        <div class="pill" data-val="happiness">Happiness</div>
+                        <div class="pill" data-val="spiritual">Spiritual</div>
+                        <div class="pill" data-val="achievement">Achievement</div>
+                        <div class="pill" data-val="freedom">Freedom</div>
+                        <div class="pill" data-val="convenience">Convenience</div>
+                        <div class="pill" data-val="community">Community</div>
+                        <div class="pill" data-val="innovation">Innovation</div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Visual Focus <span class="req">*</span></label>
+                    <div class="grid-2" id="visualFocusGrid">
+                        <div class="selectable-card active" data-val="product"><div class="card-title">📦 Product First</div></div>
+                        <div class="selectable-card" data-val="human"><div class="card-title">👤 Human First</div></div>
+                        <div class="selectable-card" data-val="lifestyle"><div class="card-title">🌴 Lifestyle First</div></div>
+                        <div class="selectable-card" data-val="feature"><div class="card-title">⚙️ Feature First</div></div>
+                        <div class="selectable-card" data-val="typography"><div class="card-title">Aa Typography First</div></div>
+                        <div class="selectable-card" data-val="brand"><div class="card-title">✨ Brand First</div></div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Gaya Penulisan Headline</label>
+                    <div class="grid-2" id="headlineStyleGrid">
+                        <div class="selectable-card active" data-val="direct"><div class="card-title">⚡ Direct Response</div></div>
+                        <div class="selectable-card" data-val="premium"><div class="card-title">✨ Premium</div></div>
+                        <div class="selectable-card" data-val="editorial"><div class="card-title">📖 Editorial</div></div>
+                        <div class="selectable-card" data-val="viral"><div class="card-title">🔥 Viral</div></div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Visual Complexity <span class="req">*</span></label>
+                    <div class="grid-2" id="complexityGrid">
+                        <div class="selectable-card" data-val="simple"><div class="card-title">🍃 Simple</div><div class="card-desc">Minimal, Hero fokus</div></div>
+                        <div class="selectable-card active" data-val="balanced"><div class="card-title">⚖️ Balanced</div><div class="card-desc">Proporsional</div></div>
+                        <div class="selectable-card" data-val="rich"><div class="card-title">💎 Rich</div><div class="card-desc">Tabel, Badge, Pricing</div></div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Deskripsi Produk / Layanan <span class="req">*</span></label>
+                    <textarea id="productDesc" placeholder="Jelaskan secara singkat apa yang Anda tawarkan..." maxlength="400" oninput="CarouselApp.updateCharCount('productDesc', 400, 350)"></textarea>
+                    <div class="char-counter" id="productDesc-count">0 / 400</div>
+                </div>
+
+                <div class="form-group">
+                    <label>USP / Unique Selling Proposition (Opsional)</label>
+                    <input type="text" id="benefits" placeholder="Apa yang membuat bisnis Anda berbeda? (cth: Garansi 30 hari)">
+                </div>
+
+                <div class="form-group">
+                    <label>Call-to-Action (Opsional)</label>
+                    <input type="text" id="cta" placeholder="cth: Klik link di bio untuk promo">
+                </div>
+            </div>
+
+            <!-- SECTION 4 -->
+            <div class="section">
+                <div class="section-label">Desain Visual</div>
+                
+                <div class="form-group">
+                    <label>Platform Publish</label>
+                    <div class="pill-group" id="platformPills">
+                        <div class="pill active" data-val="instagram">Instagram</div>
+                        <div class="pill" data-val="linkedin">LinkedIn</div>
+                        <div class="pill" data-val="tiktok">TikTok</div>
+                        <div class="pill" data-val="facebook">Facebook</div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Rasio / Ukuran</label>
+                    <div class="grid-2" style="grid-template-columns: 1fr 1fr 1fr;" id="ratioCards">
+                        <div class="ratio-card active" data-val="1:1">
+                            <div class="ratio-box ratio-1-1"></div>
+                            <div style="text-align:center">
+                                <div class="ratio-label">1:1</div>
+                                <div class="ratio-sub">1080x1080</div>
+                            </div>
+                        </div>
+                        <div class="ratio-card" data-val="4:5">
+                            <div class="ratio-box ratio-4-5"></div>
+                            <div style="text-align:center">
+                                <div class="ratio-label">4:5</div>
+                                <div class="ratio-sub">1080x1350</div>
+                            </div>
+                        </div>
+                        <div class="ratio-card" data-val="9:16">
+                            <div class="ratio-box ratio-9-16"></div>
+                            <div style="text-align:center">
+                                <div class="ratio-label">9:16</div>
+                                <div class="ratio-sub">1080x1920</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Gaya Desain</label>
+                    <div class="grid-2" id="styleGrid">
+                        <div class="selectable-card active" data-val="modern-minimal"><div class="card-title">Modern Minimal</div></div>
+                        <div class="selectable-card" data-val="bold-graphic"><div class="card-title">Bold Graphic</div></div>
+                        <div class="selectable-card" data-val="warm-editorial"><div class="card-title">Warm Editorial</div></div>
+                        <div class="selectable-card" data-val="luxury"><div class="card-title">Luxury Dark</div></div>
+                        <div class="selectable-card" data-val="playful-pop"><div class="card-title">Playful Pop</div></div>
+                        <div class="selectable-card" data-val="corporate-clean"><div class="card-title">Corporate Clean</div></div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Skema Warna</label>
+                    <div class="color-grid" id="colorPicker">
+                        <div class="color-circle active" data-val="midnight" style="background-color: #0A0A0A;" title="Midnight Black"></div>
+                        <div class="color-circle" data-val="ocean" style="background-color: #1B4FDB;" title="Ocean Blue"></div>
+                        <div class="color-circle" data-val="forest" style="background-color: #1A5C3B;" title="Forest Green"></div>
+                        <div class="color-circle" data-val="terracotta" style="background-color: #C4512F;" title="Terracotta"></div>
+                        <div class="color-circle" data-val="blush" style="background-color: #D4537E;" title="Blush Pink"></div>
+                        <div class="color-circle" data-val="golden" style="background-color: #C48C1A;" title="Golden"></div>
+                        <div class="color-circle" data-val="violet" style="background-color: #5B3FB5;" title="Deep Violet"></div>
+                        <div class="color-circle" data-val="cream" style="background-color: #E8D5B0;" title="Warm Cream"></div>
+                        <div class="color-circle" data-val="custom" style="background: linear-gradient(45deg, red, orange, yellow, green, blue, purple);" title="Custom"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 5 -->
+            <div class="section">
+                <div class="section-label">Opsi Lanjutan</div>
+                
+                <div class="form-group" style="gap: 12px;">
+                    <div class="toggle-row">
+                        <div class="toggle-label">Sertakan teks body di setiap slide</div>
+                        <div class="toggle-switch active" data-id="opt-body" onclick="CarouselApp.toggleSwitch(this)"><div class="toggle-dot"></div></div>
+                    </div>
+                    <div class="toggle-row">
+                        <div class="toggle-label">Tambahkan elemen ikon / ilustrasi</div>
+                        <div class="toggle-switch active" data-id="opt-icons" onclick="CarouselApp.toggleSwitch(this)"><div class="toggle-dot"></div></div>
+                    </div>
+                    <div class="toggle-row">
+                        <div class="toggle-label">Gunakan foto upload sebagai referensi</div>
+                        <div class="toggle-switch active" data-id="opt-photo" onclick="CarouselApp.toggleSwitch(this)"><div class="toggle-dot"></div></div>
+                    </div>
+                    <div class="toggle-row">
+                        <div class="toggle-label">Generate nama font yang konsisten</div>
+                        <div class="toggle-switch active" data-id="opt-font" onclick="CarouselApp.toggleSwitch(this)"><div class="toggle-dot"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 24px;">
+                <label>Asset Mode</label>
+                <div class="grid-2" id="assetModeGrid">
+                    <div class="selectable-card" data-val="ai"><div class="card-title">🤖 AI Visual Mode</div><div class="card-desc">AI Generated Elements</div></div>
+                    <div class="selectable-card active" data-val="brand"><div class="card-title">💎 Brand Asset Mode</div><div class="card-desc">(Recommended)</div></div>
+                </div>
+            </div>
+
+            <button class="btn-generate" id="generateBtn" onclick="CarouselApp.handleGenerate()">
+                <div class="dot"></div>
+                <span class="btn-text">Generate Prompt</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                <div class="loading-dots">
+                    <div class="loading-dot"></div><div class="loading-dot"></div><div class="loading-dot"></div>
+                </div>
+            </button>
+        </aside>
+
+        <!-- OUTPUT PANEL -->
+        <main class="output-panel">
+            <div class="empty-state" id="emptyState">
+                <div class="empty-icon">🔲</div>
+                <div class="empty-text">Prompt carousel belum dibuat</div>
+                <div class="empty-hint">Isi form di sebelah kiri lalu klik "Generate Prompt" untuk menghasilkan skrip desain poster media sosial yang siap pakai.</div>
+            </div>
+
+            <div class="output-content" id="outputContent">
+                
+                <!-- Error Banner -->
+                <div class="error-banner" id="errorBanner">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                    <span id="errorMessage">Gagal menghasilkan prompt. Menggunakan fallback lokal.</span>
+                </div>
+
+                <div class="out-header">
+                    <div>
+                        <div class="out-title">Independent Slide Prompts Ready</div>
+                        <div class="out-meta" id="outMetaInfo">6 Slide • Instagram • Modern Minimal</div>
+                    </div>
+                    <div class="out-actions">
+                        <button class="btn-action" onclick="CarouselApp.copyAll()">Salin Semua</button>
+                        <button class="btn-action primary" onclick="alert('Prompt disimulasikan terkirim ke chat!')">Kirim ke Chat</button>
+                    </div>
+                </div>
+
+                <!-- INSTRUCTION BANNER -->
+                <div class="instruction-banner">
+                    <div class="icon">💡</div>
+                    <div>
+                        <b>Panduan Penggunaan:</b> Silakan salin <b>satu per satu</b> kolom prompt di bawah ini ke dalam ChatGPT, Gemini, Claude, ataupun semua jenis AI <b>(mode gambar atau image)</b>. Jangan digabung menjadi satu prompt sekaligus agar AI dapat fokus memproses visual tiap slide secara maksimal.
+                    </div>
+                </div>
+
+                <div class="flow-preview" id="flowPreview">
+                    <!-- Flow chips rendered here -->
+                </div>
+
+                <div class="slide-list" id="slideList" style="margin-top: 16px;">
+                    <!-- Slide cards rendered here -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- PITCH DECK & PROPOSAL DASHBOARD -->
+    <div id="pitch-layout" class="layout-container hidden">
+        <!-- SIDEBAR PITCH DECK -->
+        <aside class="sidebar" id="pitch-sidebar">
+            
+            <!-- SECTION 1: PROJECT CATEGORY -->
+            <div class="section">
+                <div class="section-label">Project Category <span class="req">*</span></div>
+                <div class="grid-2" id="pd-categoryGrid">
+                    <div class="selectable-card active" data-val="film"><div class="card-title">🎬 Film</div></div>
+                    <div class="selectable-card" data-val="startup"><div class="card-title">🚀 Startup</div></div>
+                    <div class="selectable-card" data-val="produk"><div class="card-title">📦 Produk</div></div>
+                    <div class="selectable-card" data-val="company_profile"><div class="card-title">🏢 Company Profile</div></div>
+                    <div class="selectable-card" data-val="business_proposal"><div class="card-title">💼 Business Proposal</div></div>
+                    <div class="selectable-card" data-val="investor_pitch"><div class="card-title">💰 Investor Pitch</div></div>
+                    <div class="selectable-card" data-val="buku"><div class="card-title">📖 Buku</div></div>
+                    <div class="selectable-card" data-val="game"><div class="card-title">🎮 Game</div></div>
+                    <div class="selectable-card" data-val="event"><div class="card-title">🎤 Event</div></div>
+                    <div class="selectable-card" data-val="youtube"><div class="card-title">📺 YouTube</div></div>
+                    <div class="selectable-card" data-val="music"><div class="card-title">🎵 Music Project</div></div>
+                    <div class="selectable-card" data-val="portfolio"><div class="card-title">🎨 Portfolio</div></div>
+                    <div class="selectable-card" data-val="other"><div class="card-title">✨ Lainnya</div></div>
+                </div>
+            </div>
+
+            <!-- SECTION 2: PROJECT INFO -->
+            <div class="section">
+                <div class="section-label">Project Information</div>
+                <div class="form-group">
+                    <label>Nama Project <span class="req">*</span></label>
+                    <input type="text" id="pd-projectName" placeholder="cth: The Last Sunrise">
+                </div>
+                <div class="form-group">
+                    <label>Tagline (Opsional)</label>
+                    <input type="text" id="pd-tagline" placeholder="cth: One Story Can Change Everything">
+                </div>
+                <div class="form-group">
+                    <label>Project Description <span class="req">*</span></label>
+                    <textarea id="pd-description" placeholder="Jelaskan project secara singkat...&#10;Contoh: cerita film, produk, startup, proposal, buku, event, aplikasi." maxlength="800" oninput="PitchDeckApp.updateCharCount('pd-description', 800)"></textarea>
+                    <div class="char-counter" id="pd-description-count">0 / 800</div>
+                </div>
+            </div>
+
+            <!-- SECTION 3: TUJUAN -->
+            <div class="section">
+                <div class="section-label">Tujuan Presentasi <span class="req">*</span></div>
+                <div class="grid-2" id="pd-goalGrid">
+                    <div class="selectable-card active" data-val="investor"><div class="card-title">💰 Mencari Investor</div></div>
+                    <div class="selectable-card" data-val="partner"><div class="card-title">🤝 Mencari Partner</div></div>
+                    <div class="selectable-card" data-val="ph"><div class="card-title">🎬 Presentasi ke PH</div></div>
+                    <div class="selectable-card" data-val="business"><div class="card-title">📈 Presentasi Bisnis</div></div>
+                    <div class="selectable-card" data-val="client"><div class="card-title">🎯 Proposal Klien</div></div>
+                    <div class="selectable-card" data-val="competition"><div class="card-title">🏆 Kompetisi</div></div>
+                    <div class="selectable-card" data-val="internal"><div class="card-title">📢 Internal Team</div></div>
+                </div>
+            </div>
+
+            <!-- SECTION 4: TARGET AUDIENCE -->
+            <div class="section">
+                <div class="section-label">Target Audience (Multi-Select)</div>
+                <div class="pill-group" id="pd-audiencePills">
+                    <div class="pill active" data-val="investor">Investor</div>
+                    <div class="pill" data-val="brand">Brand</div>
+                    <div class="pill" data-val="ph">Production House</div>
+                    <div class="pill" data-val="sponsor">Sponsor</div>
+                    <div class="pill" data-val="customer">Customer</div>
+                    <div class="pill" data-val="gov">Pemerintah</div>
+                    <div class="pill" data-val="community">Komunitas</div>
+                    <div class="pill" data-val="internal">Internal Team</div>
+                </div>
+            </div>
+
+            <!-- SECTION 5: MOOD & TONE -->
+            <div class="section">
+                <div class="section-label">Mood & Tone (Multi-Select)</div>
+                <div class="pill-group" id="pd-moodPills">
+                    <div class="pill active" data-val="inspiratif">Inspiratif</div>
+                    <div class="pill" data-val="profesional">Profesional</div>
+                    <div class="pill" data-val="premium">Premium</div>
+                    <div class="pill" data-val="emosional">Emosional</div>
+                    <div class="pill" data-val="minimal">Minimal</div>
+                    <div class="pill" data-val="corporate">Corporate</div>
+                    <div class="pill" data-val="luxury">Luxury</div>
+                    <div class="pill" data-val="modern">Modern</div>
+                    <div class="pill" data-val="elegant">Elegant</div>
+                    <div class="pill" data-val="bold">Bold</div>
+                    <div class="pill" data-val="friendly">Friendly</div>
+                    <div class="pill" data-val="cinematic">Cinematic</div>
+                </div>
+            </div>
+
+            <!-- SECTION 6: VISUAL STYLE -->
+            <div class="section">
+                <div class="section-label">Visual Style <span class="req">*</span></div>
+                <div class="grid-2" id="pd-styleGrid">
+                    <div class="selectable-card active" data-val="corporate"><div class="card-title">Corporate</div></div>
+                    <div class="selectable-card" data-val="luxury"><div class="card-title">Luxury</div></div>
+                    <div class="selectable-card" data-val="editorial"><div class="card-title">Editorial</div></div>
+                    <div class="selectable-card" data-val="modern"><div class="card-title">Modern</div></div>
+                    <div class="selectable-card" data-val="minimal"><div class="card-title">Minimal</div></div>
+                    <div class="selectable-card" data-val="magazine"><div class="card-title">Magazine</div></div>
+                    <div class="selectable-card" data-val="netflix"><div class="card-title">Netflix Style</div></div>
+                    <div class="selectable-card" data-val="apple"><div class="card-title">Apple Style</div></div>
+                    <div class="selectable-card" data-val="startup"><div class="card-title">Startup Style</div></div>
+                    <div class="selectable-card" data-val="dark_premium"><div class="card-title">Dark Premium</div></div>
+                </div>
+            </div>
+
+            <!-- SECTION 7: COLOR PALETTE -->
+            <div class="section">
+                <div class="section-label">Color Palette</div>
+                <div class="color-grid" id="pd-colorPicker">
+                    <div class="color-circle active" data-val="midnight" style="background-color: #0A0A0A;" title="Midnight Black"></div>
+                    <div class="color-circle" data-val="ocean" style="background-color: #1B4FDB;" title="Ocean Blue"></div>
+                    <div class="color-circle" data-val="forest" style="background-color: #1A5C3B;" title="Forest Green"></div>
+                    <div class="color-circle" data-val="terracotta" style="background-color: #C4512F;" title="Terracotta"></div>
+                    <div class="color-circle" data-val="blush" style="background-color: #D4537E;" title="Blush Pink"></div>
+                    <div class="color-circle" data-val="golden" style="background-color: #C48C1A;" title="Golden"></div>
+                    <div class="color-circle" data-val="violet" style="background-color: #5B3FB5;" title="Deep Violet"></div>
+                    <div class="color-circle" data-val="cream" style="background-color: #E8D5B0;" title="Warm Cream"></div>
+                    <div class="color-circle" data-val="custom" style="background: linear-gradient(45deg, red, orange, yellow, green, blue, purple);" title="Custom"></div>
+                </div>
+            </div>
+
+            <!-- SECTION 8: JUMLAH SLIDE -->
+            <div class="section">
+                <div class="section-label">Jumlah Slide <span class="req">*</span></div>
+                <div class="pill-group" id="pd-slidePills">
+                    <div class="pill" data-val="5">5</div>
+                    <div class="pill" data-val="8">8</div>
+                    <div class="pill active" data-val="10">10</div>
+                    <div class="pill" data-val="12">12</div>
+                    <div class="pill" data-val="15">15</div>
+                    <div class="pill" data-val="20">20</div>
+                    <div class="pill" data-val="custom">Custom</div>
+                </div>
+            </div>
+
+            <!-- SECTION 9: PRESENTASI FOKUS -->
+            <div class="section">
+                <div class="section-label">Presentasi Fokus (Maks. 3)</div>
+                <div class="pill-group" id="pd-focusPills">
+                    <div class="pill active" data-val="story">Story</div>
+                    <div class="pill active" data-val="visual">Visual</div>
+                    <div class="pill" data-val="data">Data</div>
+                    <div class="pill" data-val="business">Business</div>
+                    <div class="pill" data-val="financial">Financial</div>
+                    <div class="pill" data-val="marketing">Marketing</div>
+                    <div class="pill" data-val="investment">Investment</div>
+                    <div class="pill" data-val="product">Product</div>
+                    <div class="pill" data-val="team">Team</div>
+                    <div class="pill" data-val="timeline">Timeline</div>
+                    <div class="pill" data-val="strategy">Strategy</div>
+                    <div class="pill" data-val="growth">Growth</div>
+                </div>
+            </div>
+
+            <!-- SECTION 10: OUTPUT STYLE -->
+            <div class="section">
+                <div class="section-label">Output Style <span class="req">*</span></div>
+                <div class="grid-2" id="pd-outputStyleGrid">
+                    <div class="selectable-card active" data-val="pitch_deck"><div class="card-title">📄 Pitch Deck</div></div>
+                    <div class="selectable-card" data-val="presentation"><div class="card-title">📊 Presentation Deck</div></div>
+                    <div class="selectable-card" data-val="proposal"><div class="card-title">📘 Proposal</div></div>
+                    <div class="selectable-card" data-val="executive"><div class="card-title">📑 Executive Summary</div></div>
+                </div>
+            </div>
+
+            <!-- SECTION 11: VISUAL MODE -->
+            <div class="section">
+                <div class="section-label">Visual Mode <span class="req">*</span></div>
+                <div class="grid-2" id="pd-visualModeGrid">
+                    <div class="selectable-card" data-val="ai"><div class="card-title">🤖 AI Visual Mode</div><div class="card-desc">AI bebas menentukan visual</div></div>
+                    <div class="selectable-card active" data-val="asset"><div class="card-title">💎 Asset Mode</div><div class="card-desc">(Recommended) Menggunakan asset user</div></div>
+                </div>
+            </div>
+
+            <!-- SECTION 12: ADVANCED OPTIONS -->
+            <div class="section">
+                <div class="section-label">Advanced Option</div>
+                <div class="form-group" style="gap: 12px;">
+                    <div class="toggle-row">
+                        <div class="toggle-label">Generate icon</div>
+                        <div class="toggle-switch active" data-id="pd-opt-icon" onclick="PitchDeckApp.toggleSwitch(this)"><div class="toggle-dot"></div></div>
+                    </div>
+                    <div class="toggle-row">
+                        <div class="toggle-label">Generate image direction</div>
+                        <div class="toggle-switch active" data-id="pd-opt-image" onclick="PitchDeckApp.toggleSwitch(this)"><div class="toggle-dot"></div></div>
+                    </div>
+                    <div class="toggle-row">
+                        <div class="toggle-label">Generate visual consistency</div>
+                        <div class="toggle-switch active" data-id="pd-opt-visual" onclick="PitchDeckApp.toggleSwitch(this)"><div class="toggle-dot"></div></div>
+                    </div>
+                    <div class="toggle-row">
+                        <div class="toggle-label">Generate typography recommendation</div>
+                        <div class="toggle-switch active" data-id="pd-opt-typo" onclick="PitchDeckApp.toggleSwitch(this)"><div class="toggle-dot"></div></div>
+                    </div>
+                    <div class="toggle-row">
+                        <div class="toggle-label">Generate presentation flow</div>
+                        <div class="toggle-switch active" data-id="pd-opt-flow" onclick="PitchDeckApp.toggleSwitch(this)"><div class="toggle-dot"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI STRATEGY PREVIEW (NEW SECTION) -->
+            <div class="section" style="margin-bottom: 24px; padding-bottom: 0; border-bottom: none;">
+                <div class="section-label" style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--accent); margin-bottom: 12px;">
+                    ✨ AI Strategy Preview
+                </div>
+                <div style="font-size: 11px; color: var(--text-muted); line-height: 1.4; margin-bottom: 16px;">
+                    Lihat bagaimana Engine akan membangun presentasi berdasarkan pilihanmu sebelum prompt dibuat.
+                </div>
+                
+                <div id="pd-strategy-preview" style="background: #ffffff; border: 1px solid #ececec; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.02); display: flex; flex-direction: column; gap: 20px;">
+                    
+                    <div>
+                        <div style="font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">🎯 Presentation Direction</div>
+                        <div id="sp-val-direction" style="font-size: 13px; color: var(--text-dark); line-height: 1.5;">-</div>
+                    </div>
+
+                    <div>
+                        <div style="font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">🎨 Visual Direction</div>
+                        <div id="sp-val-visual" style="font-size: 13px; color: var(--text-dark); line-height: 1.5;">-</div>
+                    </div>
+
+                    <div>
+                        <div style="font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">📚 Content Priority</div>
+                        <div id="sp-val-content" style="font-size: 13px; color: var(--text-dark); line-height: 1.5;">-</div>
+                    </div>
+
+                    <div>
+                        <div style="font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; margin-bottom: 6px;" id="sp-lbl-asset">💎 Asset Strategy</div>
+                        <div id="sp-val-asset" style="font-size: 13px; color: var(--text-dark); line-height: 1.5;">-</div>
+                    </div>
+
+                    <div style="background: #fafafa; padding: 12px; border-radius: 8px; border: 1px solid #f0f0f0;">
+                        <div style="font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">🚀 Final Result</div>
+                        <div id="sp-val-result" style="font-size: 13px; color: var(--text-dark); line-height: 1.5;">-</div>
+                    </div>
+
+                </div>
+            </div>
+
+            <button class="btn-generate" id="pd-generateBtn" onclick="PitchDeckApp.handleGenerate()">
+                <div class="dot"></div>
+                <span class="btn-text">Generate Pitch Deck Prompt</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                <div class="loading-dots">
+                    <div class="loading-dot"></div><div class="loading-dot"></div><div class="loading-dot"></div>
+                </div>
+            </button>
+        </aside>
+
+        <main class="output-panel">
+            <div class="empty-state" id="pd-emptyState">
+                <div class="empty-icon">🎬</div>
+                <div class="empty-text">Pitch Deck belum dibuat</div>
+                <div class="empty-hint">Pilih arah presentasi Anda di sebelah kiri lalu klik "Generate Pitch Deck Prompt" untuk menghasilkan blueprint presentasi profesional Anda.</div>
+            </div>
+
+            <div class="output-content" id="pd-outputContent">
+                <div class="out-header" style="margin-bottom: 8px;">
+                    <div>
+                        <div class="out-title">Pitch Deck Prompt Ready</div>
+                        <div class="out-meta" id="pd-outMetaInfo" style="font-size: 13px;">AI telah menyusun struktur presentasi berdasarkan data yang Anda berikan.</div>
+                    </div>
+                </div>
+
+                <!-- INFO BOX -->
+                <div class="instruction-banner">
+                    <div class="icon">💡</div>
+                    <div>
+                        Pitch Deck Engine berhasil menganalisis seluruh input dan menghasilkan Prompt Architecture yang siap digunakan pada ChatGPT maupun AI lainnya.
+                    </div>
+                </div>
+
+                <!-- ENGINE FEEDBACK ANALYSIS -->
+                <div class="slide-card" style="background: #fff; padding: 24px; display: flex; flex-direction: column; gap: 16px; border: 1px solid var(--border-color); box-shadow: 0 2px 8px rgba(0,0,0,0.02);">
+                    <div style="font-size: 16px; font-weight: 700; margin-bottom: 4px;">Engine Analysis</div>
+                    
+                    <div class="analysis-item">
+                        <div class="analysis-icon">✅</div>
+                        <div class="analysis-text">
+                            <b>Project Identity Analyzed</b><br>
+                            <span class="text-muted">Nama project berhasil dipahami dan akan dijadikan identitas utama presentasi.</span>
+                        </div>
+                    </div>
+                    
+                    <div class="analysis-item">
+                        <div class="analysis-icon">✅</div>
+                        <div class="analysis-text">
+                            <b>Presentation Goal Identified</b><br>
+                            <span class="text-muted">Engine telah menentukan struktur presentasi berdasarkan tujuan yang dipilih.</span>
+                        </div>
+                    </div>
+
+                    <div class="analysis-item">
+                        <div class="analysis-icon">✅</div>
+                        <div class="analysis-text">
+                            <b>Audience Strategy Built</b><br>
+                            <span class="text-muted">Prompt akan menyesuaikan bahasa, struktur, dan penyampaian sesuai target audience.</span>
+                        </div>
+                    </div>
+
+                    <div class="analysis-item">
+                        <div class="analysis-icon">✅</div>
+                        <div class="analysis-text">
+                            <b>Story Framework Generated</b><br>
+                            <span class="text-muted">AI akan menyusun alur presentasi secara logis dari pembukaan hingga penutup.</span>
+                        </div>
+                    </div>
+
+                    <div class="analysis-item">
+                        <div class="analysis-icon">✅</div>
+                        <div class="analysis-text">
+                            <b>Business Narrative Ready</b><br>
+                            <span class="text-muted">Strategi bisnis akan disusun mengikuti tipe Pitch Deck yang dipilih.</span>
+                        </div>
+                    </div>
+
+                    <div class="analysis-item">
+                        <div class="analysis-icon">✅</div>
+                        <div class="analysis-text">
+                            <b>Visual Direction Generated</b><br>
+                            <span class="text-muted">Prompt telah menghasilkan arahan visual yang konsisten pada seluruh slide.</span>
+                        </div>
+                    </div>
+
+                    <div class="analysis-item">
+                        <div class="analysis-icon">✅</div>
+                        <div class="analysis-text">
+                            <b>Presentation Flow Optimized</b><br>
+                            <span class="text-muted">Engine telah menentukan urutan slide agar mudah dipahami saat dipresentasikan.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- OUTPUT SECTION MULTI-SLIDE -->
+                <div style="margin-top: 16px; display: flex; justify-content: space-between; align-items: flex-end;">
+                    <div>
+                        <div style="font-size: 16px; font-weight: 700; margin-bottom: 4px;">Independent Slide Prompts</div>
+                        <div style="font-size: 13px; color: var(--text-muted); line-height: 1.5;">Salin prompt di bawah ini satu per satu ke dalam AI. Jangan digabung menjadi satu.</div>
+                    </div>
+                    <div class="out-actions">
+                        <button class="btn-action" onclick="PitchDeckApp.copyAll()">Salin Semua</button>
+                    </div>
+                </div>
+
+                <div class="flow-preview" id="pd-flowPreview" style="margin-top: 12px;">
+                    <!-- Flow chips rendered here -->
+                </div>
+
+                <div class="slide-list" id="pd-slideList" style="margin-top: 16px;">
+                    <!-- Independent slide cards rendered here -->
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        /**
+         * SENIOR ARCHITECTURE REWRITE
+         * Modules: Constants, State, ValidationLayer, PromptAPI, FallbackEngine, UIController
+         */
+
+        const DATA = {
+            positioningData: {
+                budget: { title: 'Budget / Mass Market', characteristics: 'Practical, accessible, high-value design system. Clear offers, bold pricing, high visibility, simple layouts, strong promotional elements.', typography: 'Large bold headlines, highly legible, strong visual weight.', tone: 'Affordable, Friendly, Accessible', photography: 'Lifestyle imagery, real people, product-focused.', layout: 'Dense layout, more information, more promotional content. High efficiency.', color: 'Higher saturation, promotional contrast, bright colors.', cta: 'Strong direct CTA (Examples: Pesan Sekarang, Daftar Hari Ini, Hubungi Kami).', headlineStyle: 'Direct, Promotional, Benefit-driven (Examples: Harga Mulai 299 Ribu, Diskon Hingga 50%, Paket Terlaris).', priority: 'Value > Offer > Conversion', rule: 'Budget brands should never look overly minimal. Make offers extremely clear.' },
+                mid_market: { title: 'Mid-Market / Commercial', characteristics: 'Balanced commercial design. Professional, modern, clean, trustworthy.', typography: 'Structured hierarchy, clear distinction between headings and body.', tone: 'Reliable, Modern, Approachable', photography: 'Commercial marketing photography, high-quality studio/lifestyle.', layout: 'Balanced layout, optimal white space, easy to read.', color: 'Balanced commercial palette, approachable and trustworthy.', cta: 'Clear actionable CTA (Examples: Pelajari Lebih Lanjut, Mulai Langkah Baru, Konsultasi Gratis).', headlineStyle: 'Professional, Clear, Benefit-focused (Examples: Liburan Nyaman Tanpa Ribet, Solusi Praktis Untuk Anda).', priority: 'Trust > Value > Conversion', rule: 'Mid-Market brands should maintain balance. Professional but accessible.' },
+                premium: { title: 'Premium', characteristics: 'Agency-level brand experience. Refined spacing, clean layouts, premium composition, strong brand consistency.', typography: 'Elegant hierarchy, large headlines, controlled body text.', tone: 'Professional, Sophisticated, Confident', photography: 'Commercial editorial photography, highly curated.', layout: 'More breathing room, cleaner composition, strategic use of white space.', color: 'Controlled palette, 2–3 primary colors, tasteful contrast.', cta: 'Soft persuasive CTA (Examples: Explore More, Discover The Experience, Learn More).', headlineStyle: 'Sophisticated, Confident, Aspirational (Examples: Experience Travel Reimagined, Perjalanan Dirancang Lebih Baik).', priority: 'Brand Perception > Trust > Conversion', rule: 'Premium brands should never feel crowded. Whitespace is a premium asset.' },
+                luxury: { title: 'Luxury', characteristics: 'World-class luxury brand campaign. Minimal information, maximum elegance, high-end editorial composition.', typography: 'Large refined headlines, elegant serif/sans-serif, minimal supporting text.', tone: 'Exclusive, Prestigious, Timeless, Aspirational', photography: 'Luxury advertising photography, editorial magazine quality, high-fashion campaign aesthetics.', layout: 'Maximum whitespace, minimal content, editorial balance, high-end sophisticated spacing.', color: 'Muted palette, sophisticated contrast, minimal accent usage.', cta: 'Minimal subtle CTA (Examples: Request Information, Private Consultation, Explore The Collection).', headlineStyle: 'Emotional, Elegant, Minimal (Examples: Beyond The Destination, Crafted For The Exceptional).', priority: 'Prestige > Emotion > Desire', rule: 'Luxury brands should never look promotional. Avoid massive price tags or loud discounts.' }
+            },
+            emotionData: {
+                trust: { title: 'Trust', focus: 'Credibility, Safety, Reliability, Professionalism', mood: 'Clean, Stable, Structured', photo: 'Professional people, Customer interactions, Real-world scenarios', headlines: 'Terpercaya Sejak 2015, Dipercaya Ribuan Pelanggan, Partner Yang Bisa Diandalkan' },
+                transformation: { title: 'Transformation', focus: 'Before vs After, Growth, Improvement', mood: 'Dynamic, Inspirational', photo: 'Success outcomes, Lifestyle improvements', headlines: 'Mulai Perubahan Anda, Dari Biasa Menjadi Luar Biasa, Transformasi Dimulai Hari Ini' },
+                prestige: { title: 'Prestige', focus: 'Status, Recognition, Exclusivity', mood: 'Confident, Elite', photo: 'Luxury environments, Executive lifestyle', headlines: 'Elevate Your Standard, Designed For Leaders, Built For Those Who Expect More' },
+                spiritual: { title: 'Spiritual', focus: 'Meaning, Connection, Inner Peace, Purpose', mood: 'Warm, Calm, Sacred', photo: 'Religious landmarks, Meaningful moments, Reflective atmosphere', headlines: 'Lebih Dekat Dengan Tujuan Sejati, Perjalanan Yang Penuh Makna, Saatnya Menjawab Panggilan Hati' },
+                convenience: { title: 'Convenience', focus: 'Ease, Comfort, Simplicity', mood: 'Friendly, Light', photo: 'Comfortable lifestyle', headlines: 'Semua Jadi Lebih Mudah, Praktis Tanpa Ribet, Fokus Pada Yang Penting' },
+                luxury: { title: 'Luxury', focus: 'Elegance, Exclusivity, High-end Desire', mood: 'Sophisticated, Minimal, Prestigious', photo: 'High-fashion, Premium aspirational products', headlines: 'Crafted For The Exceptional, Pure Luxury, Uncompromised Quality' },
+                safety: { title: 'Safety', focus: 'Protection, Security, Peace of Mind', mood: 'Secure, Solid, Calming', photo: 'Protected environments, Safe interactions', headlines: 'Keamanan Anda Prioritas Kami, Perlindungan Maksimal Tanpa Kompromi' },
+                happiness: { title: 'Happiness', focus: 'Joy, Delight, Positivity', mood: 'Vibrant, Cheerful, Bright', photo: 'Smiling faces, Joyful moments', headlines: 'Temukan Kebahagiaan Anda, Wujudkan Senyum Setiap Hari' },
+                achievement: { title: 'Achievement', focus: 'Success, Winning, Goal-reaching', mood: 'Powerful, Victorious, Driven', photo: 'Celebration, Milestones, Awards', headlines: 'Raih Target Anda, Wujudkan Impian Menjadi Nyata' },
+                freedom: { title: 'Freedom', focus: 'Liberation, Independence, No Limits', mood: 'Open, Expansive, Airy', photo: 'Wide landscapes, Carefree lifestyle', headlines: 'Bebas Tanpa Batas, Jelajahi Kebebasan Anda' },
+                community: { title: 'Community', focus: 'Belonging, Togetherness, Support', mood: 'Warm, Inclusive, Connected', photo: 'Group activities, Supportive networks', headlines: 'Bersama Kita Bisa, Menjadi Bagian Dari Keluarga Besar' },
+                innovation: { title: 'Innovation', focus: 'Future, Tech, Disruption', mood: 'Futuristic, Sharp, Cutting-edge', photo: 'Modern tech, Forward-looking concepts', headlines: 'Masa Depan Ada Di Sini, Inovasi Tanpa Henti' }
+            },
+            visualFocusData: {
+                product: { title: 'Product First', rules: 'The product is always the hero. Products occupy the primary visual area. Background and supporting elements must remain secondary. Avoid oversized text that competes with the product.' },
+                human: { title: 'Human First', rules: 'Humans become the visual anchor. Show authentic expressions. Use people to create emotional connection. Products become supporting elements.' },
+                lifestyle: { title: 'Lifestyle First', rules: 'Show the desired lifestyle outcome. The audience should imagine themselves inside the scene. Environment is more important than the product itself.' },
+                feature: { title: 'Feature First', rules: 'Features become the main story. Use diagrams, screens, infographics, data visualization. Minimize decorative imagery.' },
+                typography: { title: 'Typography First', rules: 'Typography becomes the hero. Large headlines. Minimal imagery. Swiss-grid inspired layouts. Strong visual hierarchy.' },
+                brand: { title: 'Brand First', rules: 'Brand identity dominates. Logos, brand symbols, brand colors, brand language must appear consistently across all slides. Every slide should feel instantly recognizable.' }
+            },
+            nicheArchetypes: {
+                travel: 'Monocle magazine city guides aesthetic, Airbnb Design System editorial overlay, Aman Resorts brand identity',
+                culinary: 'Kinfolk magazine table spreads, Noma restaurant aesthetic, Bon Appétit premium editorial photography',
+                fashion: 'Céline Phoebe Philo era campaigns, SSENSE brutalist e-commerce logic, Vogue Paris editorial spreads',
+                property: 'Architectural Digest interior features, modern real estate brochure with bold geometric shapes, minimalist Swiss real estate layouts',
+                tech: 'Apple Human Interface Guidelines (HIG) precision, Stripe landing page aesthetic, futuristic startup bento-box UI',
+                beauty: 'Aesop branding packaging layout, Glossier minimal editorial, Byredo typography-led campaigns',
+                education: 'MasterClass premium cinematic aesthetic, modern educational app bento-box UI, minimalist infographic posters',
+                other: 'Pentagram agency portfolio aesthetic, Massimo Vignelli New York subway system logic, Dieter Rams Braun design principles'
+            },
+            styleLabels: {
+                'modern-minimal': 'Clean vector geometry, floating white UI cards with soft drop shadows (Bento-box style), rounded corners, massive negative space, strict 12-column grid system.',
+                'bold-graphic': 'High-contrast striking composition, geometric photo masks (arches, diagonal cuts, polygons), brutalist typography, dynamic overlapping elements, bold solid color blocking.',
+                'warm-editorial': 'Asymmetrical golden ratio composition, classic 6-column text grid, natural analog film grain overlay, warm color grading LUT (5500K+), flush-left ragged-right typography.',
+                'luxury': 'Center-axis symmetrical alignment, high-end negative space distribution, deep matte backgrounds (#0A0A0A), metallic foil-like visual accents, high-contrast serif typography.',
+                'playful-pop': 'Vibrant UI elements, 3D floating objects (glassmorphism/claymorphism), overlapping rounded badges, wavy seamless background patterns connecting frames.',
+                'corporate-clean': 'Grid-locked B2B aesthetic, left-aligned typography, modular bento-box spatial divisions, cool-toned neutral palette (4000K), high-readability sans-serif (WCAG AAA minimum).'
+            },
+            platformSpecs: { instagram:'Instagram Feed', linkedin:'LinkedIn Post', tiktok:'TikTok Slides', facebook:'Facebook Post' },
+            colorPalettes: {
+                midnight: { p: 'Obsidian Black #0A0A0A', s: 'Graphite #1C1C1E', a: 'Platinum #E5E5EA', b: 'Matte Charcoal #121212', h: 'Off-White #F8F8F7' },
+                ocean: { p: 'Deep Navy #0D1B2A', s: 'Slate Blue #1B263B', a: 'Electric Cyan #00E5FF', b: 'Midnight Blue #070D14', h: 'Ice White #F0F4F8' },
+                forest: { p: 'Pine Green #0A2218', s: 'Moss #1B3B2B', a: 'Mint #98FF98', b: 'Deep Emerald #04140E', h: 'Ivory #FFFFF0' },
+                terracotta: { p: 'Burnt Clay #A04028', s: 'Rust #7A2E1A', a: 'Warm Sand #E6CBB8', b: 'Deep Brown #1A0F0A', h: 'Soft Cream #FDFBF7' },
+                blush: { p: 'Dusty Rose #B57F86', s: 'Muted Mauve #8B5F65', a: 'Lavender #C8A2C8', b: 'Warm Grey #232021', h: 'Rose White #FFF0F5' },
+                golden: { p: 'Rich Bronze #8C6239', s: 'Dark Taupe #4A3B2C', a: 'Champagne #F7E7CE', b: 'Deep Espresso #1A120B', h: 'Cream #FFFDD0' },
+                violet: { p: 'Deep Indigo #1A1025', s: 'Dark Plum #2D1B36', a: 'Neon Violet #8A2BE2', b: 'Abyssal Purple #0D0514', h: 'Starlight #F8F8FF' },
+                cream: { p: 'Oatmeal #E6DFD3', s: 'Warm Taupe #BCAAA4', a: 'Soft Caramel #D4A373', b: 'Off-White #F5F0E8', h: 'Pure White #FFFFFF' },
+                custom: { p: 'Brand Primary (Non-pure hex)', s: 'Brand Secondary', a: 'High-Contrast Accent', b: 'Matte Base (Non-pure #000000)', h: 'Vibrant Highlight (Non-pure #FFFFFF)' }
+            },
+            headlineStyles: {
+                direct: 'Direct Response (Bold Statement + Commercial. Clear offers, benefit-driven, high impact, conversion-focused.)',
+                premium: 'Premium (Luxury Branding + Corporate Premium + Minimal Modern. Elegant, sophisticated, aspirational, trustworthy.)',
+                editorial: 'Editorial (Editorial Magazine. Fashion/editorial inspired, storytelling, refined, high-end.)',
+                viral: 'Viral (Viral Social + Futuristic Tech. Attention-grabbing, highly shareable, innovative, strong hooks.)'
+            },
+            complexityData: {
+                simple: { title: 'Simple', characteristics: 'Massive hero visual, very few elements, extremely clean layout, heavy negative space. Suitable for premium and luxury.' },
+                balanced: { title: 'Balanced', characteristics: 'Hero visual supported by 3-5 supporting UI cards/elements. Balanced typography and imagery. Perfect for most businesses.' },
+                rich: { title: 'Rich', characteristics: 'High visual information density. Include pricing cards, comparison tables, badges, benefit cards, or data cards. Suitable for promos and marketplaces.' }
+            },
+            recognitionData: {
+                known: { title: 'Known Brand', rule: 'This is a well-known global/major brand. You MAY utilize your internal knowledge of their visual identity, guidelines, and historical campaigns.' },
+                local: { title: 'Local Brand', rule: 'This is a local brand or SME. You MUST NOT assume their visual identity. Rely strictly on the uploaded brand assets.' },
+                new: { title: 'New Brand', rule: 'This is a new brand. You MUST strictly rely on uploaded assets or build the visual system purely from the prompt instructions without assumptions.' }
+            }
+        };
+
+        const STATE = {
+            brandName: '', headline: '', niche: 'travel', goal: 'awareness', positioning: 'premium',
+            emotion: 'trust', visualFocus: 'product', complexity: 'balanced', recognition: 'local',
+            slideCount: 6, photos: [],
+            productDesc: '', benefits: '', cta: '',
+            platform: 'instagram', ratio: '1:1', style: 'modern-minimal', color: 'midnight',
+            headlineStyle: 'direct', assetMode: 'brand',
+            toggles: { 'opt-body': true, 'opt-icons': true, 'opt-photo': true, 'opt-font': true },
+            
+            // Rendered output memory
+            currentResponse: null
+        };
+
+        class AppHelper {
+            static escapeHtml(unsafe) {
+                return (unsafe || "").toString()
+                     .replace(/&/g, "&amp;")
+                     .replace(/</g, "&lt;")
+                     .replace(/>/g, "&gt;")
+                     .replace(/"/g, "&quot;")
+                     .replace(/'/g, "&#039;");
+            }
+
+            static getDimensions(ratio) {
+                if(ratio === '1:1') return {w: 1080, h: 1080, desc: 'Square (1:1)'};
+                if(ratio === '4:5') return {w: 1080, h: 1350, desc: 'Portrait / IG Feed (4:5)'};
+                if(ratio === '9:16') return {w: 1080, h: 1920, desc: 'Vertical / Story / Reels (9:16)'};
+                return {w: 1080, h: 1080, desc: 'Square (1:1)'};
+            }
+
+            static getCampaignFlow(goal, count, assetMode) {
+                const stages = {
+                    attention: { v: 'hero', n: 'HOOK / HERO', obj: 'Stop Scrolling', q: 'Why should I care?', layout: 'Hero Layout (Besar, menonjol, focal point kuat)' },
+                    problem: { v: 'problem', n: 'PROBLEM / AGITATION', obj: 'Build Curiosity & Relate', q: 'Is this related to me?', layout: 'Problem Layout (Emosional, kontras tinggi, fokus pada pain point)' },
+                    insight: { v: 'info', n: 'INSIGHT / EDU', obj: 'Educate & Build Authority', q: 'What is the truth?', layout: 'Statistic / Text-heavy Layout (Clean, grid-based, mudah dibaca)' },
+                    solution: { v: 'solution', n: 'SOLUTION', obj: 'Present Solution', q: 'What is the solution?', layout: 'Comparison / Reveal Layout (Transformasi visual, before-after, atau fitur utama)' },
+                    benefits: { v: 'feature', n: 'BENEFITS', obj: 'Increase Desire', q: 'What do I gain?', layout: 'Feature / Icon Grid Layout (Poin-poin jelas, visual pendukung kuat)' },
+                    mechanism: { v: 'info', n: 'MECHANISM', obj: 'Explain Process', q: 'How does it work?', layout: 'Step-by-step / Timeline Layout (Mengalir, terstruktur)' },
+                    offer: { v: 'feature', n: 'OFFER / PACKAGE', obj: 'Justify Value', q: 'What can I buy?', layout: 'Pricing / Product Showcase Layout (Komersial, clean, premium)' },
+                    differentiator: { v: 'info', n: 'DIFFERENTIATOR', obj: 'Build Trust', q: 'Why choose this brand?', layout: 'Badge / Trust Layout (Otoritas, elemen garansi atau USP)' },
+                    proof: { v: 'testimonial', n: 'SOCIAL PROOF', obj: 'Validate Decision', q: 'Has this worked for others?', layout: 'Testimonial / Quote Layout (Human-centric, otentik)' },
+                    cta: { v: 'cta', n: 'CALL TO ACTION', obj: 'Drive Action', q: 'What should I do next?', layout: 'CTA Layout (Minimalis, fokus pada tombol/arahan, high conversion)' }
+                };
+
+                let flow = [];
+                // Mengatur Marketing Flow & Rhythm berdasarkan jumlah slide
+                if (count >= 10) {
+                    flow = [stages.attention, stages.problem, stages.insight, stages.solution, stages.benefits, stages.mechanism, stages.offer, stages.differentiator, stages.proof, stages.cta];
+                } else if (count === 9) {
+                    flow = [stages.attention, stages.problem, stages.insight, stages.solution, stages.benefits, stages.mechanism, stages.offer, stages.proof, stages.cta];
+                } else if (count === 8) {
+                    flow = [stages.attention, stages.problem, stages.insight, stages.solution, stages.benefits, stages.offer, stages.proof, stages.cta];
+                } else if (count === 7) {
+                    flow = [stages.attention, stages.problem, stages.solution, stages.benefits, stages.offer, stages.proof, stages.cta];
+                } else if (count === 6) {
+                    flow = [stages.attention, stages.problem, stages.solution, stages.benefits, stages.proof, stages.cta];
+                } else if (count <= 5) {
+                    flow = [stages.attention, stages.problem, stages.solution, stages.proof, stages.cta];
+                }
+
+                // Injeksi Asset Mode di Index 0 jika aktif (Menggeser semua nomor urut slide ke bawah)
+                if (assetMode === 'brand') {
+                    flow.unshift({ v: 'discovery', n: 'BRAND ASSET REQUEST', obj: 'Collect Asset', q: 'System Setup', badge: 'setup', layout: 'None' });
+                }
+
+                return flow.map(f => ({ type: f.v, label: f.n, obj: f.obj, q: f.q, layout: f.layout, badge: f.v }));
+            }
+
+            static fallbackCopyTextToClipboard(text) {
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                textArea.style.top = "0";
+                textArea.style.left = "0";
+                textArea.style.position = "fixed";
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                } catch (err) {
+                    console.error('Gagal menyalin teks: ', err);
+                }
+                document.body.removeChild(textArea);
+            }
+        }
+
+        const PromptAPI = {
+            fetchPrompts: async (state) => {
+                throw new Error("Network Fetch Unavailable - Routing to Fallback Engine");
+            }
+        };
+
+        const ValidationLayer = {
+            validate: (data) => {
+                if (!data || !data.slides || !data.flow) {
+                    throw new Error("Data corruption detected during validation.");
+                }
+                return data;
+            }
+        };
+
+        const FallbackEngine = {
+            generate: (state) => {
+                const flow = AppHelper.getCampaignFlow(state.goal, state.slideCount, state.assetMode);
+                const slides = [];
+
+                const posData = DATA.positioningData[state.positioning] || { title: state.positioning, characteristics: '', typography: '', tone: '', photography: '', layout: '', color: '', cta: '', headlineStyle: '', priority: '', rule: '' };
+                const emoData = DATA.emotionData[state.emotion] || { title: state.emotion, focus: '', mood: '', photo: '', headlines: '' };
+                const visFocus = DATA.visualFocusData[state.visualFocus] || { title: state.visualFocus, rules: '' };
+                const nicheArch = DATA.nicheArchetypes[state.niche] || DATA.nicheArchetypes['other'];
+                const styleDesc = DATA.styleLabels[state.style] || state.style;
+                const colorPal = DATA.colorPalettes[state.color] || DATA.colorPalettes['midnight'];
+                const headlineStyleInfo = DATA.headlineStyles[state.headlineStyle] || state.headlineStyle;
+                const complexityInfo = DATA.complexityData[state.complexity] || { title: state.complexity, characteristics: '' };
+                const recogInfo = DATA.recognitionData[state.recognition] || { title: state.recognition, rule: '' };
+                const ratioData = AppHelper.getDimensions(state.ratio);
+
+                let colorString = colorPal.p ? `${colorPal.p} (Primary), ${colorPal.s} (Secondary), ${colorPal.a} (Accent), ${colorPal.b} (Base), ${colorPal.h} (Highlight)` : state.color;
+                const totalCanvasWidth = ratioData.w * state.slideCount;
+
+                const globalRule = `[MASTER CAROUSEL STORY ENGINE]
+⚠️ KRITIKAL: ANDA TIDAK SEDANG MEMBUAT POSTER, FLYER, BANNER, ATAU COVER TUNGGAL!
+Anda sedang merancang SATU PANEL dari sebuah CAROUSEL MARKETING PROFESSIONAL.
+- Setiap slide mempunyai objective yang berbeda.
+- Setiap slide adalah bagian dari satu cerita besar.
+- Setiap slide harus membuat pembaca ingin swipe ke slide berikutnya.
+- JANGAN PERNAH menyelesaikan seluruh informasi dalam satu slide.
+- JANGAN membuat satu slide yang bisa berdiri sendiri sebagai poster.
+- Output harus terasa sebagai satu carousel profesional.
+
+[10-PILLAR CONTINUITY ENGINE]
+Anda wajib memahami bahwa seluruh slide berasal dari SATU master canvas raksasa (${totalCanvasWidth}px width). Anda WAJIB mempertahankan kontinuitas berikut secara ketat dari Slide 1 hingga akhir:
+1. CONTENT CONTINUITY | 2. VISUAL CONTINUITY | 3. LAYOUT CONTINUITY | 4. TYPOGRAPHY CONTINUITY | 5. COLOR CONTINUITY
+6. SHAPE CONTINUITY | 7. LIGHTING CONTINUITY | 8. DEPTH CONTINUITY | 9. OBJECT CONTINUITY | 10. STORY CONTINUITY
+
+[IMAGE PROMPT ENGINE & QUALITY]
+Kualitas output harus: Premium, Clean, Modern, Editorial, High-end, Commercial, Social Media Ready. BUKAN template Canva atau poster promosi biasa.
+Keywords Acuan AI Visual: Professional commercial photography, high-end advertising, editorial composition, premium typography hierarchy, magazine quality, luxury lighting, natural shadow, realistic materials, cinematic depth, high-end branding, marketing composition, social media campaign quality.
+
+[CANVAS & EXPORT SPECIFICATION]
+• Platform Target: ${state.platform.toUpperCase()}
+• Aspect Ratio Per Slide: ${ratioData.desc} (Ukuran Aktual: ${ratioData.w}px x ${ratioData.h}px).
+⚠️ ATURAN MUTLAK: Gunakan rasio vertikal/persegi ${ratioData.desc} per slide. DILARANG menggunakan rasio lanskap 16:9 presentasi!
+
+[BRAND IDENTITY & INTELLIGENCE DATA]
+• Niche / Industry: ${state.niche.toUpperCase()} (Referensi Gaya: ${nicheArch})
+• Tagline / Headline: "${state.headline}"
+• Deskripsi Produk: "${state.productDesc}"
+• USP / Benefits: "${state.benefits || 'Fokus pada visual & emosi'}"
+• CTA Target: "${state.cta || 'Klik link / Swipe up'}"
+• Positioning Tier: ${posData.title}
+• Tone & Emotion: ${emoData.title} - ${emoData.focus} (${emoData.mood})
+• Bahasa Visual: ${styleDesc}
+• Palet Warna: ${colorString}`;
+
+                flow.forEach((step, idx) => {
+                    let slideNum = idx + 1;
+                    let isSetup = step.type === 'discovery';
+                    let promptText = "";
+
+                    if (isSetup) {
+                        promptText = `${globalRule}\n\n[SMART ASSET REQUEST ENGINE - INITIALIZATION PHASE]
+Fase ini sangat krusial. JANGAN mendesain slide visual apapun terlebih dahulu.
+
+Instruksi Anda sebagai AI:
+Tugas Anda di SLIDE 1 ini HANYALAH meminta asset kepada user. Sampaikan kalimat berikut: 
+"Halo! Master Visual System untuk Carousel '${state.brandName}' telah saya persiapkan. Karena kita menggunakan Brand Asset Mode, agar desain akurat 100%, mohon upload asset visual Anda (Logo resolusi tinggi, Guideline, atau Foto Produk/Model) yang paling relevan. Setelah Anda upload, saya akan menyimpan dan menganalisis aset tersebut (warna, tipografi, identitas visual), lalu kita akan lanjut mengeksekusi blueprint visual mulai dari Slide 2 hingga akhir."`;
+                    } else {
+                        // Jika bukan setup, berikan instruksi spesifik per slide
+                        let isHero = step.type === 'hero';
+                        let heroRule = isHero 
+                            ? `\n\n[HERO SLIDE ENGINE]\nSlide ini adalah Hero Carousel, BUKAN poster! Headline harus besar. Visual harus menjadi pusat perhatian. Sisakan rasa penasaran. Harus membuat user ingin swipe. DILARANG menghabiskan seluruh selling point di slide ini!` 
+                            : '';
+
+                        promptText = `${globalRule}\n\n[INSTRUCTION FOR SLIDE ${slideNum}]
+PENTING: Anda HANYA bertugas menghasilkan blueprint eksekusi layout untuk VISUAL SLIDE ${slideNum}.
+DILARANG membuat poster. DILARANG membuat flyer. DILARANG membuat banner. DILARANG membuat cover. Gambar WAJIB terlihat sebagai SATU PANEL dari carousel.
+
+[SLIDE OBJECTIVE & MARKETING FLOW]
+• Peran Slide: ${step.label.toUpperCase()}
+• Slide Objective (AI Only): ${step.obj}
+• Target Psikologis Audiens: Menjawab pertanyaan "${step.q}"
+• Layout Rhythm Target: ${step.layout}${heroRule}
+• Visual Engine: Visual harus murni mengikuti objective (Contoh: Problem -> tunjukkan masalah, Benefit -> tunjukkan hasil).
+
+[OUTPUT ENGINE WAJIB (SANGAT RINCI)]
+Jelaskan cetak biru eksekusi desain Anda dengan sangat rinci (komposisi, hierarki, ukuran headline, posisi CTA, pencahayaan, material, warna, grid, framing, dll) agar AI Image Generator mampu menghasilkan visual konsisten.
+
+1. COPYWRITING & STORY CONTINUITY:
+• Headline: (Berikan headline kuat bergaya: ${headlineStyleInfo})
+• Body Copy: (Singkat, mendukung story continuity, dan arahkan pembaca untuk SWIPE)
+
+2. DESKRIPSI VISUAL & KOMPOSISI DESIGN ENGINE:
+• Komposisi & Grid: (Jelaskan pembagian grid, alignment, rasio objek)
+• Visual Hierarchy: (Urutan mata membaca: Headline -> Objek Visual Utama -> CTA/Copy)
+• Posisi Elemen: (Letak kordinat kasar untuk Logo, Teks, dan Elemen Pendukung)
+• Whitespace & Negative Space: (Distribusi ruang kosong agar layout high-end)
+• Framing & Camera Angle: (Perspektif visual kamera)
+• Pencahayaan & Depth: (Arah sumber cahaya, shadow, cinematic depth)
+• Background & Material: (Tekstur latar belakang dan penerapan ketat palet warna: ${colorString})
+
+3. CONTINUITY CONNECTION (PENYAMBUNG MASTER BACKGROUND HORISONTAL):
+• Tepi Kiri: (Sebutkan secara detail bentuk/garis/bayangan yang MENYAMBUNG MASUK dari panel slide sebelumnya).
+• Tepi Kanan: (Sebutkan elemen dekoratif/bagian objek yang MEMANJANG TERPOTONG keluar batas kanan untuk menarik mata user menuju slide berikutnya).`;
+                    }
+
+                    slides.push({
+                        slideType: step.type,
+                        slideNumber: slideNum, // Nomor slide aktual berurutan
+                        label: step.label,
+                        badge: step.badge || 'INFO',
+                        fullPromptText: promptText
+                    });
+                });
+
+                return { flow, slides };
+            }
+        };
+
+        class CarouselApp {
+            
+            static openCarouselWorkspace() {
+                document.getElementById('workspace-view').classList.add('hidden');
+                document.getElementById('app-header').classList.remove('hidden');
+                document.getElementById('app-logo-text').innerText = 'inspocraft.ai';
+                document.getElementById('app-subtitle').innerText = 'Independent Slide Prompt Engine';
+                document.getElementById('app-layout').classList.remove('hidden');
+            }
+
+            static closeComingSoonModal() {
+                document.getElementById('cs-modal').classList.remove('active');
+            }
+
+            static backToWorkspace() {
+                document.getElementById('app-header').classList.add('hidden');
+                document.getElementById('app-layout').classList.add('hidden');
+                document.getElementById('pitch-layout').classList.add('hidden');
+                document.getElementById('workspace-view').classList.remove('hidden');
+            }
+
+            static initUI() {
+                // Initialize Selectors
+                const singleSelects = [
+                    { id: 'nicheGrid', key: 'niche' },
+                    { id: 'positioningGrid', key: 'positioning' },
+                    { id: 'recognitionGrid', key: 'recognition' },
+                    { id: 'goalGrid', key: 'goal' },
+                    { id: 'emotionPills', key: 'emotion', child: '.pill' },
+                    { id: 'visualFocusGrid', key: 'visualFocus' },
+                    { id: 'headlineStyleGrid', key: 'headlineStyle' },
+                    { id: 'complexityGrid', key: 'complexity' },
+                    { id: 'slidePills', key: 'slideCount', child: '.pill' },
+                    { id: 'platformPills', key: 'platform', child: '.pill' },
+                    { id: 'styleGrid', key: 'style' },
+                    { id: 'ratioCards', key: 'ratio', child: '.ratio-card' },
+                    { id: 'assetModeGrid', key: 'assetMode' },
+                    { id: 'colorPicker', key: 'color', child: '.color-circle' }
+                ];
+
+                singleSelects.forEach(cfg => {
+                    const container = document.getElementById(cfg.id);
+                    if (!container) return;
+                    const items = container.querySelectorAll(cfg.child || '.selectable-card');
+                    items.forEach(item => {
+                        item.addEventListener('click', () => {
+                            items.forEach(i => i.classList.remove('active'));
+                            item.classList.add('active');
+                            STATE[cfg.key] = item.getAttribute('data-val');
+                        });
+                    });
+                });
+
+                // File Upload setup
+                const fileInput = document.getElementById('fileInput');
+                if(fileInput) {
+                    fileInput.addEventListener('change', (e) => {
+                        const files = Array.from(e.target.files);
+                        files.forEach(file => {
+                            if(file.size > 5 * 1024 * 1024) {
+                                alert(`File ${file.name} terlalu besar (>5MB)`);
+                                return;
+                            }
+                            const reader = new FileReader();
+                            reader.onload = (event) => {
+                                STATE.photos.push({ name: file.name, data: event.target.result });
+                                this.renderPhotos();
+                            };
+                            reader.readAsDataURL(file);
+                        });
+                        fileInput.value = '';
+                    });
+                }
+            }
+
+            static updateCharCount(id, max, warningLevel = 0) {
+                const val = document.getElementById(id).value;
+                const counter = document.getElementById(`${id}-count`);
+                if(!counter) return;
+                counter.innerText = `${val.length} / ${max}`;
+                if(warningLevel > 0 && val.length > warningLevel) {
+                    counter.classList.add('warning');
+                } else {
+                    counter.classList.remove('warning');
+                }
+            }
+
+            static toggleSwitch(el) {
+                el.classList.toggle('active');
+                const id = el.getAttribute('data-id');
+                STATE.toggles[id] = el.classList.contains('active');
+            }
+
+            static renderPhotos() {
+                const list = document.getElementById('photoList');
+                if(!list) return;
+                list.innerHTML = '';
+                STATE.photos.forEach((photo, idx) => {
+                    list.innerHTML += `
+                        <div class="photo-item">
+                            <div class="photo-info">
+                                <img src="${photo.data}" class="photo-thumb" alt="thumb">
+                                <span class="photo-name">${AppHelper.escapeHtml(photo.name)}</span>
+                                <span class="photo-badge">Foto ${idx + 1}</span>
+                            </div>
+                            <button class="btn-remove" onclick="CarouselApp.removePhoto(${idx})">×</button>
+                        </div>
+                    `;
+                });
+            }
+
+            static removePhoto(idx) {
+                STATE.photos.splice(idx, 1);
+                this.renderPhotos();
+            }
+
+            // Core Execution Method
+            static async handleGenerate() {
+                // Update State from DOM inputs
+                STATE.brandName = document.getElementById('brandName').value.trim();
+                STATE.headline = document.getElementById('headline').value.trim();
+                STATE.productDesc = document.getElementById('productDesc').value.trim();
+                STATE.benefits = document.getElementById('benefits').value.trim();
+                STATE.cta = document.getElementById('cta').value.trim();
+
+                // Simple form validation
+                if(!STATE.brandName && !STATE.headline && !STATE.productDesc) {
+                    alert("Harap isi minimal Nama Brand, Headline, dan Deskripsi Produk!");
+                    return;
+                }
+
+                const btn = document.getElementById('generateBtn');
+                btn.classList.add('loading');
+                btn.disabled = true;
+                
+                this.hideError();
+
+                // Simulating network delay for backend architecture
+                setTimeout(async () => {
+                    let rawData;
+                    
+                    try {
+                        rawData = await PromptAPI.fetchPrompts(STATE);
+                    } catch (apiError) {
+                        rawData = FallbackEngine.generate(STATE);
+                    }
+
+                    try {
+                        const validatedData = ValidationLayer.validate(rawData);
+                        STATE.currentResponse = validatedData;
+                        this.renderOutput(validatedData);
+
+                        document.getElementById('emptyState').style.display = 'none';
+                        document.getElementById('outputContent').classList.add('visible');
+                    } catch (validationError) {
+                        console.error("Data Validation Failed:", validationError);
+                        this.showError("Terjadi kesalahan sistem saat memproses data. Silakan coba lagi.");
+                    } finally {
+                        btn.classList.remove('loading');
+                        btn.disabled = false;
+                    }
+                }, 800);
+            }
+
+            static renderOutput(data) {
+                const { slides, flow } = data;
+                
+                // Update Meta Info
+                const metaEl = document.getElementById('outMetaInfo');
+                if(metaEl) {
+                    metaEl.innerText = `${STATE.slideCount} Slide • Kampanye: ${document.querySelector('.selectable-card[data-val="'+STATE.goal+'"] .card-title').innerText} • Tier: ${DATA.positioningData[STATE.positioning].title}`;
+                }
+
+                // Render Flow Preview
+                const flowEl = document.getElementById('flowPreview');
+                if(flowEl && flow) {
+                    let flowHTML = '';
+                    flow.forEach((f, idx) => {
+                        flowHTML += `
+                            <div class="flow-step">
+                                <div class="flow-chip">
+                                    <div class="flow-num">${idx + 1}</div>
+                                    <div class="flow-label">${AppHelper.escapeHtml(f.label.split(' (')[0])}</div>
+                                </div>
+                                ${idx < flow.length - 1 ? '<div class="flow-arrow">→</div>' : ''}
+                            </div>
+                        `;
+                    });
+                    flowEl.innerHTML = flowHTML;
+                }
+
+                // Render Slide Prompts
+                const slideListEl = document.getElementById('slideList');
+                if(slideListEl) {
+                    let slidesHTML = '';
+
+                    slides.forEach((slide, idx) => {
+                        let headerBgClass = slide.slideType === 'discovery' ? 'bg-setup' : `bg-${slide.badge}`;
+                        let isSetup = slide.slideType === 'discovery';
+                        
+                        slidesHTML += `
+                            <div class="slide-card" ${isSetup ? 'style="border-color: var(--accent);"' : ''}>
+                                <div class="slide-header" ${isSetup ? 'style="background: var(--accent-light);"' : ''}>
+                                    <div class="slide-num-box" ${isSetup ? 'style="background: var(--accent); color: var(--bg-dark);"' : ''}>${slide.slideNumber}</div>
+                                    <div class="slide-name">${AppHelper.escapeHtml(slide.label)}</div>
+                                    <div class="badge ${headerBgClass}">${(slide.badge || 'INFO').toUpperCase()}</div>
+                                </div>
+                                <div class="slide-body">
+                                    <button class="btn-copy-small" onclick="CarouselApp.copySinglePrompt('prompt-${idx}', this)">Salin</button>
+                                    <pre class="slide-prompt" id="prompt-${idx}" ${isSetup ? 'style="color: var(--accent);"' : ''}>${AppHelper.escapeHtml(slide.fullPromptText)}</pre>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    slideListEl.innerHTML = slidesHTML;
+                }
+            }
+
+            static showError(msg) {
+                const banner = document.getElementById('errorBanner');
+                const message = document.getElementById('errorMessage');
+                if(banner && message) {
+                    message.innerText = msg;
+                    banner.classList.add('visible');
+                }
+            }
+
+            static hideError() {
+                const banner = document.getElementById('errorBanner');
+                if(banner) banner.classList.remove('visible');
+            }
+
+            static copySinglePrompt(id, btn) {
+                const textEl = document.getElementById(id);
+                if(!textEl) return;
+                
+                AppHelper.fallbackCopyTextToClipboard(textEl.innerText);
+                
+                const originalText = btn.innerText;
+                btn.innerText = "Disalin!";
+                btn.style.background = "rgba(34, 197, 94, 0.3)";
+                setTimeout(() => {
+                    btn.innerText = originalText;
+                    btn.style.background = "";
+                }, 1500);
+            }
+
+            static copyAll() {
+                if (!STATE.currentResponse || !STATE.currentResponse.slides) {
+                    alert("Belum ada prompt yang di-generate.");
+                    return;
+                }
+                
+                let fullText = "";
+
+                STATE.currentResponse.slides.forEach((slide) => {
+                    fullText += `━━━━━━━━━━━━━━━━━━\n\nSLIDE ${slide.slideNumber} PROMPT\n\n${slide.fullPromptText}\n\n`;
+                });
+                fullText += `━━━━━━━━━━━━━━━━━━`;
+
+                AppHelper.fallbackCopyTextToClipboard(fullText);
+                alert("Seluruh prompt slide independen berhasil disalin ke clipboard!");
+            }
+        }
+
+        // ==========================================
+        // PITCH DECK APP CONTROLLER
+        // ==========================================
+        const STATE_PITCH = {
+            projectName: '', tagline: '', description: '', category: 'film', goal: 'investor', 
+            audience: ['investor'], mood: ['inspiratif'], visualStyle: 'corporate', 
+            color: 'midnight', slideCount: '10', focus: ['story', 'visual'], 
+            outputStyle: 'pitch_deck', visualMode: 'asset',
+            toggles: { 'pd-opt-icon': true, 'pd-opt-image': true, 'pd-opt-visual': true, 'pd-opt-typo': true, 'pd-opt-flow': true },
+            currentResponse: null
+        };
+
+        class PitchDeckApp {
+            static openWorkspace() {
+                document.getElementById('workspace-view').classList.add('hidden');
+                
+                // Set App Header Identity for Pitch Deck
+                document.getElementById('app-logo-text').innerText = 'PitchDeck Pro';
+                document.getElementById('app-subtitle').innerText = 'Professional Presentation Engine';
+                
+                document.getElementById('app-header').classList.remove('hidden');
+                document.getElementById('pitch-layout').classList.remove('hidden');
+            }
+
+            static initUI() {
+                // Single Select Configs
+                const singleSelects = [
+                    { id: 'pd-categoryGrid', key: 'category' },
+                    { id: 'pd-goalGrid', key: 'goal' },
+                    { id: 'pd-styleGrid', key: 'visualStyle' },
+                    { id: 'pd-colorPicker', key: 'color', child: '.color-circle' },
+                    { id: 'pd-slidePills', key: 'slideCount' },
+                    { id: 'pd-outputStyleGrid', key: 'outputStyle' },
+                    { id: 'pd-visualModeGrid', key: 'visualMode' }
+                ];
+
+                singleSelects.forEach(cfg => {
+                    const container = document.getElementById(cfg.id);
+                    if (!container) return;
+                    const items = container.querySelectorAll(cfg.child || '.selectable-card, .pill');
+                    items.forEach(item => {
+                        item.addEventListener('click', () => {
+                            items.forEach(i => i.classList.remove('active'));
+                            item.classList.add('active');
+                            STATE_PITCH[cfg.key] = item.getAttribute('data-val');
+                            PitchDeckApp.updateStrategyPreview(); // REAL-TIME UPDATE
+                        });
+                    });
+                });
+
+                // Multi Select Configs (Unlimited)
+                const multiSelects = [
+                    { id: 'pd-audiencePills', key: 'audience' },
+                    { id: 'pd-moodPills', key: 'mood' }
+                ];
+
+                multiSelects.forEach(cfg => {
+                    const container = document.getElementById(cfg.id);
+                    if (!container) return;
+                    const items = container.querySelectorAll('.pill');
+                    items.forEach(item => {
+                        item.addEventListener('click', () => {
+                            item.classList.toggle('active');
+                            STATE_PITCH[cfg.key] = Array.from(container.querySelectorAll('.active')).map(i => i.getAttribute('data-val'));
+                            PitchDeckApp.updateStrategyPreview(); // REAL-TIME UPDATE
+                        });
+                    });
+                });
+
+                // Multi Select with Max 3 constraint
+                const focusContainer = document.getElementById('pd-focusPills');
+                if (focusContainer) {
+                    const focusItems = focusContainer.querySelectorAll('.pill');
+                    focusItems.forEach(item => {
+                        item.addEventListener('click', () => {
+                            if (item.classList.contains('active')) {
+                                item.classList.remove('active');
+                            } else {
+                                const activeCount = focusContainer.querySelectorAll('.active').length;
+                                if (activeCount < 3) {
+                                    item.classList.add('active');
+                                } else {
+                                    alert('Maksimal 3 Fokus Presentasi yang bisa dipilih.');
+                                    return;
+                                }
+                            }
+                            STATE_PITCH.focus = Array.from(focusContainer.querySelectorAll('.active')).map(i => i.getAttribute('data-val'));
+                            PitchDeckApp.updateStrategyPreview(); // REAL-TIME UPDATE
+                        });
+                    });
+                }
+                
+                // Initialize preview on first load
+                PitchDeckApp.updateStrategyPreview();
+            }
+
+            static toggleSwitch(el) {
+                el.classList.toggle('active');
+                const id = el.getAttribute('data-id');
+                STATE_PITCH.toggles[id] = el.classList.contains('active');
+                PitchDeckApp.updateStrategyPreview(); // REAL-TIME UPDATE
+            }
+            
+            static updateStrategyPreview() {
+                const s = STATE_PITCH;
+                const card = document.getElementById('pd-strategy-preview');
+                if(!card) return;
+
+                // Reset animation
+                card.classList.remove('fade-update');
+                void card.offsetWidth; // trigger reflow
+                card.classList.add('fade-update');
+
+                // Dictionaries for readable output
+                const dict = {
+                    goal: { investor: 'mendapatkan pendanaan dari Investor', partner: 'menemukan Strategic Partner', ph: 'meyakinkan Production House', business: 'menjelaskan strategi bisnis', client: 'memenangkan proposal Klien', competition: 'memenangkan Kompetisi', internal: 'menyelaraskan Internal Team' },
+                    style: { corporate: 'Corporate Professional', luxury: 'Luxury Minimal', editorial: 'Editorial Magazine', modern: 'Modern Clean', minimal: 'Minimalist Grid', magazine: 'Creative Magazine', netflix: 'Cinematic Netflix', apple: 'Apple-like Bento', startup: 'Tech Startup', dark_premium: 'Dark Premium' },
+                    output: { pitch_deck: 'pitch deck dinamis', presentation: 'presentation deck formal', proposal: 'proposal visual', executive: 'executive summary' }
+                };
+
+                // 1. Presentation Direction
+                const moods = s.mood.length > 0 ? s.mood.join(', ') : 'netral';
+                const auds = s.audience.length > 0 ? s.audience.join(', ') : 'audiens umum';
+                const goalText = dict.goal[s.goal] || 'menyampaikan informasi';
+                const dirText = `Presentasi akan dibangun dengan pendekatan <b>${moods}</b> untuk menarik perhatian <b>${auds}</b> menggunakan struktur persuasif yang berfokus untuk <b>${goalText}</b>.`;
+                document.getElementById('sp-val-direction').innerHTML = dirText;
+
+                // 2. Visual Direction
+                const visText = `Visual menggunakan gaya <b>${dict.style[s.visualStyle] || 'Modern'}</b> dengan background yang saling terhubung dari slide pertama hingga slide terakhir. Semua slide akan terlihat sebagai satu kesatuan visual seperti carousel profesional.`;
+                document.getElementById('sp-val-visual').innerHTML = visText;
+
+                // 3. Content Priority
+                let focusListHTML = '';
+                if(s.focus.length > 0) {
+                    focusListHTML = '<ul>' + s.focus.map(f => `<li>${f.charAt(0).toUpperCase() + f.slice(1)}</li>`).join('') + '</ul>';
+                } else {
+                    focusListHTML = '<ul><li>General Content</li></ul>';
+                }
+                const contentText = `Engine akan lebih banyak menampilkan:${focusListHTML}Slide lain tetap dibuat namun porsinya lebih kecil.`;
+                document.getElementById('sp-val-content').innerHTML = contentText;
+
+                // 4. Asset Strategy
+                let assetText = '';
+                if(s.visualMode === 'ai') {
+                    assetText = `🤖 Engine akan menghasilkan seluruh visual menggunakan AI. Visual bersifat kreatif dan bebas.`;
+                    document.getElementById('sp-lbl-asset').innerHTML = '🤖 Asset Strategy';
+                } else {
+                    assetText = `💎 Slide pertama akan meminta seluruh Brand Asset terlebih dahulu. Seluruh slide berikutnya menggunakan asset tersebut agar presentasi konsisten.`;
+                    document.getElementById('sp-lbl-asset').innerHTML = '💎 Asset Strategy';
+                }
+                document.getElementById('sp-val-asset').innerHTML = assetText;
+
+                // 5. Final Result Prediction
+                const outText = dict.output[s.outputStyle] || 'presentasi';
+                const slideCount = isNaN(parseInt(s.slideCount)) ? 'beberapa' : s.slideCount;
+                
+                let resText = `Engine akan menghasilkan <b>${outText}</b> sekitar <b>${slideCount} slide</b> dengan alur yang runtut, visual yang konsisten, dan siap dipresentasikan kepada <b>${auds}</b>.`;
+                
+                if (s.outputStyle === 'proposal' || s.outputStyle === 'executive') {
+                    resText = `Engine akan menghasilkan <b>${outText}</b> yang lebih formal dengan layout informatif, padat, dan mudah dipahami oleh <b>${auds}</b>.`;
+                }
+
+                document.getElementById('sp-val-result').innerHTML = resText;
+            }
+
+            static updateCharCount(id, max) {
+                const el = document.getElementById(id);
+                const counter = document.getElementById(`${id}-count`);
+                if(!el || !counter) return;
+                counter.innerText = `${el.value.length} / ${max}`;
+            }
+
+            static async handleGenerate() {
+                STATE_PITCH.projectName = document.getElementById('pd-projectName').value.trim();
+                STATE_PITCH.tagline = document.getElementById('pd-tagline').value.trim();
+                STATE_PITCH.description = document.getElementById('pd-description').value.trim();
+
+                if (!STATE_PITCH.projectName) {
+                    alert("Nama Project wajib diisi!");
+                    return;
+                }
+                
+                if (!STATE_PITCH.description) {
+                    alert("Project Description wajib diisi!");
+                    return;
+                }
+
+                const btn = document.getElementById('pd-generateBtn');
+                const btnText = btn.querySelector('.btn-text');
+                const originalText = "Generate Pitch Deck Prompt";
+                
+                btn.classList.add('loading');
+                btn.disabled = true;
+
+                // Sembunyikan output jika sebelumnya sudah dirender
+                document.getElementById('pd-emptyState').style.display = 'flex';
+                document.getElementById('pd-outputContent').classList.remove('visible');
+
+                // Simulate Engine Generation Progress (Sekitar 2 Detik Total)
+                const loadingSteps = [
+                    "Analyzing Project...",
+                    "Building Story Architecture...",
+                    "Creating Strategic Flow...",
+                    "Generating Independent Prompts...",
+                    "Ready."
+                ];
+
+                for (let i = 0; i < loadingSteps.length; i++) {
+                    btnText.innerText = loadingSteps[i];
+                    await new Promise(r => setTimeout(r, 450));
+                }
+
+                // Restore Button State
+                btn.classList.remove('loading');
+                btn.disabled = false;
+                btnText.innerText = originalText;
+                
+                // Build Engine Data
+                const generatedData = this.buildPromptArchitecture();
+                STATE_PITCH.currentResponse = generatedData;
+                
+                // Panggil Modular Renderer
+                this.renderOutput(generatedData);
+            }
+
+            static renderOutput(data) {
+                document.getElementById('pd-emptyState').style.display = 'none';
+                document.getElementById('pd-outputContent').classList.add('visible');
+
+                // Update Meta Info
+                const metaEl = document.getElementById('pd-outMetaInfo');
+                if(metaEl) {
+                    metaEl.innerText = `${data.slides.length} Slide • Kategori: ${STATE_PITCH.category.toUpperCase()} • Tujuan: ${STATE_PITCH.goal.toUpperCase()}`;
+                }
+
+                // Render Flow Preview
+                const flowEl = document.getElementById('pd-flowPreview');
+                if(flowEl && data.flow) {
+                    let flowHTML = '';
+                    data.flow.forEach((f, idx) => {
+                        flowHTML += `
+                            <div class="flow-step">
+                                <div class="flow-chip">
+                                    <div class="flow-num">${idx + 1}</div>
+                                    <div class="flow-label" style="max-width: 100px;">${AppHelper.escapeHtml(f.label)}</div>
+                                </div>
+                                ${idx < data.flow.length - 1 ? '<div class="flow-arrow">→</div>' : ''}
+                            </div>
+                        `;
+                    });
+                    flowEl.innerHTML = flowHTML;
+                }
+
+                // Render Slide Prompts
+                const slideListEl = document.getElementById('pd-slideList');
+                if(slideListEl) {
+                    let slidesHTML = '';
+                    data.slides.forEach((slide, idx) => {
+                        let headerBgClass = slide.isSetup ? 'bg-setup' : `bg-${slide.badge}`;
+                        let isSetup = slide.isSetup;
+                        
+                        slidesHTML += `
+                            <div class="slide-card" ${isSetup ? 'style="border-color: var(--accent);"' : ''}>
+                                <div class="slide-header" ${isSetup ? 'style="background: var(--accent-light);"' : ''}>
+                                    <div class="slide-num-box" ${isSetup ? 'style="background: var(--accent); color: var(--bg-dark);"' : ''}>${slide.actualSlideNum}</div>
+                                    <div class="slide-name">${AppHelper.escapeHtml(slide.label)}</div>
+                                    <div class="badge ${headerBgClass}">${(slide.badge || 'INFO').toUpperCase()}</div>
+                                </div>
+                                <div class="slide-body">
+                                    <button class="btn-copy-small" onclick="PitchDeckApp.copySinglePrompt('pd-prompt-${idx}', this)">Salin</button>
+                                    <pre class="slide-prompt" id="pd-prompt-${idx}" ${isSetup ? 'style="color: var(--accent);"' : ''}>${AppHelper.escapeHtml(slide.promptText)}</pre>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    slideListEl.innerHTML = slidesHTML;
+                }
+            }
+
+            static getAssetRequirements(category) {
+                const reqs = {
+                    film: '- Poster\n- Character/Cast Photos\n- Moodboard\n- Logo Production House\n- Storyboard\n- Screenshot\n- Referensi Visual',
+                    startup: '- Logo\n- UI/App Screenshot\n- Product Mockup\n- Website\n- Brand Guideline',
+                    produk: '- Logo\n- Foto Produk\n- Packaging\n- Lifestyle Photo\n- Testimoni',
+                    company_profile: '- Logo\n- Foto Gedung/Kantor\n- Foto Team/Direksi\n- Portfolio/Client Logos\n- Brand Guideline',
+                    business_proposal: '- Logo\n- Produk/Service Photo\n- Team\n- Portfolio\n- Testimoni\n- Sertifikat',
+                    investor_pitch: '- Logo\n- Product Shot/UI\n- Diagram Bisnis\n- Foto Team Founder\n- Press/Media Screenshot',
+                    buku: '- Cover Buku\n- Mockup\n- Ilustrasi dalam buku\n- Foto Penulis',
+                    game: '- Logo Game\n- Character Concept\n- Environment Art\n- Screenshots\n- UI Mockup',
+                    event: '- Logo Event\n- Poster/Key Visual\n- Foto Venue\n- Logo Sponsor\n- Jadwal/Rundown Visual',
+                    youtube: '- Channel Art/Banner\n- Video Thumbnail\n- Screenshot Video\n- Foto Host/Creator',
+                    music: '- Album Art\n- Artist Photo\n- Music Video Moodboard\n- Logo Band/Artist',
+                    portfolio: '- Foto Diri/Profile\n- Karya/Portfolio Visual\n- CV Visual\n- Referensi Style',
+                    other: '- Logo\n- Brand Asset Utama\n- Referensi Visual'
+                };
+                return reqs[category] || reqs['other'];
+            }
+
+            static calculateFlow(category, countStr) {
+                let count = parseInt(countStr);
+                if(isNaN(count) || count < 3) count = 10;
+                
+                let flow = [];
+
+                if (count === 5) {
+                    flow = [
+                        { label: 'Cover / Title', badge: 'hero' },
+                        { label: 'The Problem', badge: 'problem' },
+                        { label: 'The Solution', badge: 'solution' },
+                        { label: 'Traction & Business', badge: 'data' },
+                        { label: 'CTA & Thank You', badge: 'cta' }
+                    ];
+                } else if (count === 8) {
+                    flow = [
+                        { label: 'Cover', badge: 'hero' },
+                        { label: 'The Problem', badge: 'problem' },
+                        { label: 'The Solution', badge: 'solution' },
+                        { label: 'Product / Service', badge: 'feature' },
+                        { label: 'Business Model', badge: 'strategy' },
+                        { label: 'Benefit / Traction', badge: 'data' },
+                        { label: 'Call to Action', badge: 'cta' },
+                        { label: 'Thank You', badge: 'info' }
+                    ];
+                } else if (count === 10) {
+                    flow = [
+                        { label: 'Cover', badge: 'hero' },
+                        { label: 'About Us', badge: 'info' },
+                        { label: 'The Problem', badge: 'problem' },
+                        { label: 'The Solution', badge: 'solution' },
+                        { label: 'Product / Features', badge: 'feature' },
+                        { label: 'Business Model', badge: 'strategy' },
+                        { label: 'Market Opportunity', badge: 'data' },
+                        { label: 'The Team', badge: 'info' },
+                        { label: 'Call to Action', badge: 'cta' },
+                        { label: 'Thank You', badge: 'info' }
+                    ];
+                } else if (count === 12) {
+                    flow = [
+                        { label: 'Cover', badge: 'hero' },
+                        { label: 'Executive Summary', badge: 'info' },
+                        { label: 'The Problem', badge: 'problem' },
+                        { label: 'The Solution', badge: 'solution' },
+                        { label: 'Product Details', badge: 'feature' },
+                        { label: 'Market Size & Opportunity', badge: 'data' },
+                        { label: 'Business Model', badge: 'strategy' },
+                        { label: 'Traction & Milestones', badge: 'data' },
+                        { label: 'Competition Analysis', badge: 'strategy' },
+                        { label: 'The Team', badge: 'info' },
+                        { label: 'Investment Ask & CTA', badge: 'cta' },
+                        { label: 'Thank You', badge: 'info' }
+                    ];
+                } else if (count === 15) {
+                    flow = [
+                        { label: 'Cover', badge: 'hero' },
+                        { label: 'Table of Content', badge: 'info' },
+                        { label: 'Executive Summary', badge: 'info' },
+                        { label: 'The Problem', badge: 'problem' },
+                        { label: 'The Solution', badge: 'solution' },
+                        { label: 'Product Architecture', badge: 'feature' },
+                        { label: 'Market Size', badge: 'data' },
+                        { label: 'Business Model', badge: 'strategy' },
+                        { label: 'Go-to-Market Strategy', badge: 'strategy' },
+                        { label: 'Traction & Key Metrics', badge: 'data' },
+                        { label: 'Competitor Landscape', badge: 'strategy' },
+                        { label: 'Competitive Advantage', badge: 'feature' },
+                        { label: 'Financial Projections', badge: 'data' },
+                        { label: 'The Team', badge: 'info' },
+                        { label: 'Funding Ask & Thank You', badge: 'cta' }
+                    ];
+                } else if (count === 20) {
+                    flow = [
+                        { label: 'Cover', badge: 'hero' },
+                        { label: 'Table of Content', badge: 'info' },
+                        { label: 'Executive Summary', badge: 'info' },
+                        { label: 'Company Vision & Mission', badge: 'info' },
+                        { label: 'The Problem', badge: 'problem' },
+                        { label: 'The Solution', badge: 'solution' },
+                        { label: 'Core Product / Service', badge: 'feature' },
+                        { label: 'Key Features & Benefits', badge: 'feature' },
+                        { label: 'Target Audience', badge: 'info' },
+                        { label: 'Market Size (TAM/SAM/SOM)', badge: 'data' },
+                        { label: 'Industry Trends', badge: 'data' },
+                        { label: 'Business Model & Pricing', badge: 'strategy' },
+                        { label: 'Go-to-Market Strategy', badge: 'strategy' },
+                        { label: 'Traction & User Growth', badge: 'data' },
+                        { label: 'Competitor Matrix', badge: 'strategy' },
+                        { label: 'Competitive Advantage', badge: 'feature' },
+                        { label: 'Financial Projections', badge: 'data' },
+                        { label: 'Roadmap & Timeline', badge: 'data' },
+                        { label: 'The Team', badge: 'info' },
+                        { label: 'Investment Ask & Thank You', badge: 'cta' }
+                    ];
+                } else {
+                    let baseFlow = [
+                        { label: 'Cover', badge: 'hero' },
+                        { label: 'The Problem', badge: 'problem' },
+                        { label: 'The Solution', badge: 'solution' },
+                        { label: 'Product Details', badge: 'feature' },
+                        { label: 'Business Model', badge: 'strategy' },
+                        { label: 'Traction & Data', badge: 'data' },
+                        { label: 'Call to Action', badge: 'cta' }
+                    ];
+                    flow = [...baseFlow];
+                    while (flow.length < count) {
+                        flow.splice(flow.length - 1, 0, { label: 'Deep Dive Data / Feature', badge: 'info' });
+                    }
+                    if (flow.length > count) flow = flow.slice(0, count);
+                }
+
+                // Dynamic Category Mapping Adaptation
+                if (category === 'film' || category === 'youtube') {
+                    flow = flow.map(f => {
+                        let lbl = f.label;
+                        lbl = lbl.replace('Product / Service', 'Synopsis & Characters');
+                        lbl = lbl.replace('Product Details', 'Synopsis & Characters');
+                        lbl = lbl.replace('Product Architecture', 'World Building');
+                        lbl = lbl.replace('Core Product / Service', 'The Premise');
+                        lbl = lbl.replace('Product / Features', 'Story Arc & Moodboard');
+                        lbl = lbl.replace('Business Model', 'Distribution Strategy');
+                        return { label: lbl, badge: f.badge, isSetup: false };
+                    });
+                } else if (category === 'game') {
+                    flow = flow.map(f => {
+                        let lbl = f.label;
+                        lbl = lbl.replace('Product / Service', 'Core Gameplay Loop');
+                        lbl = lbl.replace('Product Details', 'Key Mechanics');
+                        lbl = lbl.replace('Product Architecture', 'Game Architecture');
+                        return { label: lbl, badge: f.badge, isSetup: false };
+                    });
+                }
+                
+                return flow.map(f => ({ ...f, isSetup: false }));
+            }
+
+            static buildPromptArchitecture() {
+                const pd = STATE_PITCH;
+                const flow = this.calculateFlow(pd.category, pd.slideCount);
+                const slides = [];
+
+                const globalEngine = `[MASTER PRESENTATION CONTINUITY ENGINE]
+Project Category: ${pd.category.toUpperCase()}
+Project Name: ${pd.projectName} ${pd.tagline ? ' - ' + pd.tagline : ''}
+Project Description: ${pd.description}
+
+[1. REMOVE ALL PRESENTATION UI ELEMENTS - CRITICAL]
+Completely remove all presentation navigation elements from every generated slide.
+Never generate:
+• Presentation Overview, About Us, Our Service, The Solution, Market Analysis, Contact, Executive Summary
+• Chapter Labels, Section Labels, Slide Number, Page Number, 01 / 02 / 03
+• Divider Header, Top Navigation Bar, Decorative Header Line
+The presentation must look like premium marketing artwork instead of PowerPoint slides.
+
+[2. MASTER PRESENTATION CONTINUITY ENGINE]
+Every generated presentation must be imagined as ONE massive horizontal canvas.
+Each slide is only a cropped section of that canvas.
+Never restart the background. Never redesign each slide independently.
+Background elements must flow naturally:
+• Gradient, Shape, Lighting, Abstract texture, Accent objects, Decorative curves, Visual rhythm.
+When all slides are placed side by side, they should feel like one continuous premium presentation.
+
+[3. VISUAL STORY FLOW ENGINE]
+Images should tell a visual story. Avoid repeating the same composition.
+Guide AI to progressively change the visual narrative (e.g., Hero -> Product Detail -> Process -> Proof -> CTA).
+Every image must feel like the next scene of the same story.
+
+[4. LAYOUT RHYTHM ENGINE]
+Avoid using identical layouts. Alternate premium layouts while maintaining visual consistency.
+Examples: Hero Layout, Image Dominant, Editorial Split, Premium Grid, Statistics Layout, Minimal Layout, Timeline Layout.
+The presentation should feel professionally art-directed instead of template-generated.
+
+[5. CONTINUOUS VISUAL IDENTITY]
+Maintain the same: Color Palette, Typography, Shape Language, Shadow Style, Border Radius, Visual Density, Lighting Direction, Brand Identity.
+Only the content changes. The design language never resets.
+
+[MASTER PRESENTATION FRAMEWORK ENGINE]
+Before designing, establish the ultimate blueprint:
+• Use Professional Grids (2/3/4 columns, Cards, Feature blocks).
+• Eradicate "AI blob" aesthetics (random shapes, floating objects, fantasy compositions). Visuals must support the story, not decorate it.
+• Enforce strict Visual Hierarchy: Headline > Subheadline > Content > Supporting Visual.
+• Typography System: Massive headlines, light subheadlines, highly legible body text.
+• Component Consistency: Header, Page Indicator, Brand Strip, and Accent Shapes MUST remain identical across all slides.`;
+
+                if (pd.visualMode === 'asset') {
+                    flow.unshift({
+                        label: 'SMART ASSET REQUEST ENGINE',
+                        badge: 'setup',
+                        isSetup: true
+                    });
+                }
+
+                let actualSlideNum = 1;
+                flow.forEach((step, idx) => {
+                    let promptNum = idx + 1;
+                    let promptText = "";
+
+                    if (step.isSetup) {
+                        promptText = `${globalEngine}
+
+[SMART ASSET REQUEST ENGINE]
+This is the Initialization Phase. DO NOT generate presentation slides yet.
+Based on the Project Category (${pd.category.toUpperCase()}), request the user to upload the following assets:
+${this.getAssetRequirements(pd.category)}
+
+[ASSET ANALYSIS INSTRUCTION]
+Acknowledge this prompt by asking for the assets.
+Tell the user: "Mohon upload asset-asset di atas. Setelah di-upload, saya akan menganalisis warna brand, tipografi, identitas visual, dan karakter logo Anda untuk mengunci Master Presentation Continuity Engine, sebelum kita mulai membuat Slide 1."
+Wait for the user to upload the assets before proceeding to create slides.`;
+                    } else {
+                        promptText = `${globalEngine}
+
+[INSTRUCTION FOR THIS SLIDE]
+You are generating ONLY Slide ${actualSlideNum}: ${step.label.toUpperCase()}.
+Act as a Senior Presentation Designer and Art Director. Determine the best layout and visual rhythm for this specific content.
+
+Please output the content in this format:
+1. HEADLINE & SUBHEADLINE: (Massive clear headline, supporting subheadline tailored to the audience. NO section labels/numbers).
+2. CONTENT & DATA: (Concise bullet points, statistics, or core message based entirely on Project Description. Do not hallucinate).
+3. PRESENTATION LAYOUT & RHYTHM: (Define the specific grid layout for this slide: e.g., Editorial Split, Image Dominant, Premium Grid. Ensure it contrasts beautifully with the previous layout).
+4. BACKGROUND CONTINUITY & VISUAL DIRECTION: (Describe EXACTLY how the background shapes/gradients enter from the left and exit to the right to connect seamlessly with the adjacent slides in the massive horizontal canvas).
+5. SPEAKER NOTES: (What the presenter should say while this slide is shown).`;
+                        actualSlideNum++;
+                    }
+
+                    slides.push({
+                        slideNumber: promptNum,
+                        actualSlideNum: step.isSetup ? 'SETUP' : (actualSlideNum - 1),
+                        label: step.label,
+                        badge: step.badge,
+                        promptText: promptText,
+                        isSetup: step.isSetup
+                    });
+                });
+
+                return { flow, slides };
+            }
+
+            static copySinglePrompt(id, btn) {
+                const textEl = document.getElementById(id);
+                if(!textEl) return;
+                
+                AppHelper.fallbackCopyTextToClipboard(textEl.innerText);
+                
+                const originalText = btn.innerText;
+                btn.innerText = "Disalin!";
+                btn.style.background = "rgba(34, 197, 94, 0.3)";
+                btn.style.color = "#fff";
+                btn.style.borderColor = "rgba(34, 197, 94, 0.5)";
+                
+                setTimeout(() => {
+                    btn.innerText = originalText;
+                    btn.style.background = "rgba(255,255,255,0.1)";
+                    btn.style.color = "#fff";
+                    btn.style.borderColor = "rgba(255,255,255,0.2)";
+                }, 1500);
+            }
+
+            static copyAll() {
+                if (!STATE_PITCH.currentResponse || !STATE_PITCH.currentResponse.slides) {
+                    alert("Belum ada prompt yang di-generate.");
+                    return;
+                }
+                
+                let fullText = `=== PITCH DECK MASTER PROMPTS (${STATE_PITCH.projectName}) ===\n\n`;
+                fullText += `PANDUAN: Salin prompt di bawah ini SATU PER SATU ke AI Anda.\n\n`;
+
+                STATE_PITCH.currentResponse.slides.forEach((slide) => {
+                    fullText += `━━━━━━━━━━━━━━━━━━\n\nSLIDE ${slide.slideNumber} PROMPT [${slide.label}]\n\n${slide.promptText}\n\n`;
+                });
+                fullText += `━━━━━━━━━━━━━━━━━━`;
+
+                AppHelper.fallbackCopyTextToClipboard(fullText);
+                alert("Seluruh prompt pitch deck berhasil disalin ke clipboard!");
+            }
+        }
+
+        // Initialize App on DOM Content Loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            CarouselApp.initUI();
+            PitchDeckApp.initUI();
+        });
+
+    </script>
+</body>
+</html>
