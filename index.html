@@ -2369,6 +2369,193 @@ Jelaskan cetak biru eksekusi desain Anda dengan sangat rinci (komposisi, hierark
                 return flow.map(f => ({ ...f, isSetup: false }));
             }
 
+            static slugifyProjectName(value) {
+                return String(value || 'pitch-deck')
+                    .toLowerCase()
+                    .trim()
+                    .replace(/[^a-z0-9\s-]/g, '')
+                    .replace(/\s+/g, '-')
+                    .replace(/-+/g, '-')
+                    .replace(/^-|-$/g, '') || 'pitch-deck';
+            }
+
+            static buildFinalExportPrompt(visualSlides) {
+                const pd = STATE_PITCH;
+                const projectSlug = this.slugifyProjectName(pd.projectName);
+                const visualSlideCount = visualSlides.length;
+                
+                let manifest = '';
+                visualSlides.forEach((slide, index) => {
+                    const number = String(index + 1).padStart(2, '0');
+                    manifest += `Slide ${number} — ${slide.label}\nExpected filename:\ninspocraft-${projectSlug}-slide-${number}.png\n\n`;
+                });
+
+                return `TUGAS AKHIR — GABUNGKAN SELURUH VISUAL MENJADI FILE PITCH DECK
+
+Anda berada dalam percakapan ChatGPT yang sama tempat seluruh visual pitch deck ini dibuat.
+
+Jangan membuat visual baru.
+Jangan mengubah desain slide.
+Jangan hanya menjelaskan caranya.
+
+Periksa seluruh gambar final yang sudah dibuat dalam percakapan ini, lalu rakit menjadi file presentasi.
+
+INFORMASI PROJECT
+
+Nama project:
+${pd.projectName}
+
+Kategori:
+${pd.category}
+
+Tujuan presentasi:
+${pd.goal}
+
+Jumlah visual yang diharapkan:
+${visualSlideCount}
+
+Output style:
+${pd.outputStyle}
+
+VISUAL SLIDE MANIFEST
+
+${manifest.trim()}
+
+ATURAN DETEKSI
+
+1. Temukan tepat ${visualSlideCount} gambar slide final.
+2. Cocokkan gambar berdasarkan nomor, judul, urutan, dan konteks manifest.
+3. Gunakan versi revisi paling akhir untuk setiap slide.
+4. Jangan gunakan:
+   - gambar referensi;
+   - asset mentah;
+   - dashboard screenshot;
+   - visual Carousel Marketing;
+   - gambar iklan;
+   - contact sheet;
+   - hasil gagal;
+   - versi lama;
+   - prompt setup asset;
+   - gambar duplikat.
+5. Prompt SMART ASSET REQUEST ENGINE bukan slide presentasi dan tidak boleh dimasukkan.
+6. Final Export Prompt ini juga bukan slide presentasi.
+
+VERIFIKASI
+
+Sebelum membuat file, pastikan:
+
+- jumlah gambar tepat ${visualSlideCount};
+- seluruh slide ditemukan;
+- tidak ada slide yang hilang;
+- tidak ada slide ganda;
+- urutan sesuai manifest;
+- hanya versi final yang digunakan.
+
+Jika ada slide yang tidak ditemukan:
+
+- jangan menebak;
+- jangan mengganti dengan gambar lain;
+- sebutkan hanya nomor dan judul slide yang hilang;
+- minta user mengunggah ulang hanya slide tersebut;
+- lanjutkan perakitan setelah file dilengkapi.
+
+FORMAT HASIL
+
+Buat paket lengkap berikut jika kemampuan pembuatan file tersedia:
+
+1. POWERPOINT
+
+- Format .pptx
+- Satu gambar final per halaman
+- Deteksi rasio gambar secara otomatis
+- Gunakan rasio yang sama pada seluruh halaman
+- Tempatkan gambar secara proporsional
+- Jangan crop informasi penting
+- Jangan menambahkan nomor halaman
+- Jangan menambahkan watermark
+- Jangan menambahkan teks atau elemen baru
+
+Nama file:
+
+${projectSlug}-pitch-deck.pptx
+
+PowerPoint bersifat image-based.
+Elemen di dalam gambar tidak harus dapat diedit secara terpisah.
+
+2. PDF
+
+- Format .pdf
+- Satu gambar per halaman
+- Urutan sama dengan PowerPoint
+- Rasio mengikuti gambar final
+- Pertahankan kualitas gambar
+
+Nama file:
+
+${projectSlug}-pitch-deck.pdf
+
+3. SHOWCASE HTML
+
+Buat showcase presentasi yang dapat dibuka melalui browser:
+
+- index.html
+- folder assets
+- satu gambar per slide
+- tombol Sebelumnya dan Berikutnya
+- navigasi keyboard kiri dan kanan
+- thumbnail seluruh slide
+- tombol fullscreen
+- responsive desktop dan mobile
+- tidak menggunakan library eksternal
+- dapat dibuka secara offline
+- jangan mengubah isi slide
+
+Nama paket:
+
+${projectSlug}-showcase.zip
+
+4. SHOWCASE IMAGE
+
+Buat satu gambar overview PNG yang menampilkan seluruh slide:
+
+- seluruh slide harus terlihat;
+- urutan sesuai manifest;
+- susun dalam grid yang proporsional;
+- jangan crop gambar;
+- gunakan background netral;
+- jangan menambahkan teks di atas visual.
+
+Nama file:
+
+${projectSlug}-overview.png
+
+5. COMPLETE PACKAGE
+
+Gabungkan seluruh hasil menjadi:
+
+${projectSlug}-complete-package.zip
+
+Isi:
+- ${projectSlug}-pitch-deck.pptx
+- ${projectSlug}-pitch-deck.pdf
+- ${projectSlug}-overview.png
+- folder showcase
+- folder slides yang berisi seluruh gambar final
+- README.txt
+
+HASIL AKHIR
+
+Setelah berhasil:
+
+1. Berikan tautan download seluruh file.
+2. Sebutkan jumlah slide yang berhasil dirakit.
+3. Sebutkan format yang berhasil dibuat.
+4. Jangan hanya memberikan tutorial.
+5. Jangan memberikan tautan palsu.
+6. Jika lingkungan ini tidak mendukung pembuatan file, jelaskan dengan jujur.
+7. Jangan meminta user menyusun gambar secara manual di PowerPoint.`;
+            }
+
             static buildPromptArchitecture() {
                 const pd = STATE_PITCH;
                 const flow = this.calculateFlow(pd.category, pd.slideCount);
@@ -2468,7 +2655,80 @@ Please output the content in this format:
                     });
                 });
 
-                return { flow, slides };
+                const visualSlides = slides.filter(slide => !slide.isSetup);
+                const finalExportPrompt = this.buildFinalExportPrompt(visualSlides);
+
+                return { flow, slides, finalExportPrompt };
+            }
+
+            static renderOutput(data) {
+                document.getElementById('pd-emptyState').style.display = 'none';
+                document.getElementById('pd-outputContent').classList.add('visible');
+
+                // Update Meta Info
+                const metaEl = document.getElementById('pd-outMetaInfo');
+                if(metaEl) {
+                    const visualSlideCount = data.slides.filter(slide => !slide.isSetup).length;
+                    metaEl.innerText = `${visualSlideCount} Slide • Kategori: ${STATE_PITCH.category.toUpperCase()} • Tujuan: ${STATE_PITCH.goal.toUpperCase()}`;
+                }
+
+                const flowEl = document.getElementById('pd-flowPreview');
+                if(flowEl && data.flow) {
+                    let flowHTML = '';
+                    data.flow.forEach((f, idx) => {
+                        flowHTML += `
+                            <div class="flow-step">
+                                <div class="flow-chip">
+                                    <div class="flow-num">${idx + 1}</div>
+                                    <div class="flow-label" style="max-width: 100px;">${AppHelper.escapeHtml(f.label)}</div>
+                                </div>
+                                ${idx < data.flow.length - 1 ? '<div class="flow-arrow">→</div>' : ''}
+                            </div>
+                        `;
+                    });
+                    flowEl.innerHTML = flowHTML;
+                }
+
+                const slideListEl = document.getElementById('pd-slideList');
+                if(slideListEl) {
+                    let slidesHTML = '';
+                    data.slides.forEach((slide, idx) => {
+                        let headerBgClass = slide.isSetup ? 'bg-setup' : `bg-${slide.badge}`;
+                        let isSetup = slide.isSetup;
+                        
+                        slidesHTML += `
+                            <div class="slide-card" ${isSetup ? 'style="border-color: var(--accent);"' : ''}>
+                                <div class="slide-header" ${isSetup ? 'style="background: var(--accent-light);"' : ''}>
+                                    <div class="slide-num-box" ${isSetup ? 'style="background: var(--accent); color: var(--bg-dark);"' : ''}>${slide.actualSlideNum}</div>
+                                    <div class="slide-name">${AppHelper.escapeHtml(slide.label)}</div>
+                                    <div class="badge ${headerBgClass}">${(slide.badge || 'INFO').toUpperCase()}</div>
+                                </div>
+                                <div class="slide-body">
+                                    <button class="btn-copy-small" onclick="PitchDeckApp.copySinglePrompt('pd-prompt-${idx}', this)">Salin</button>
+                                    <pre class="slide-prompt" id="pd-prompt-${idx}" ${isSetup ? 'style="color: var(--accent);"' : ''}>${AppHelper.escapeHtml(slide.promptText)}</pre>
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                    if (data.finalExportPrompt) {
+                        slidesHTML += `
+                            <div class="slide-card" style="border-color: var(--accent);">
+                                <div class="slide-header" style="background: var(--accent-light);">
+                                    <div class="slide-num-box" style="background: var(--accent); color: var(--bg-dark); font-size: 10px;">EXPORT</div>
+                                    <div class="slide-name">Selesaikan & Ekspor Pitch Deck <span style="font-size: 11px; font-weight: normal; color: var(--text-muted); margin-left: 6px;">(Bukan slide tambahan)</span></div>
+                                    <div class="badge bg-cta">FINAL FILE</div>
+                                </div>
+                                <div class="slide-body">
+                                    <button class="btn-copy-small" onclick="PitchDeckApp.copySinglePrompt('pd-final-export-prompt', this)">Salin</button>
+                                    <pre class="slide-prompt" id="pd-final-export-prompt" style="color: var(--accent);">${AppHelper.escapeHtml(data.finalExportPrompt)}</pre>
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    slideListEl.innerHTML = slidesHTML;
+                }
             }
 
             static copySinglePrompt(id, btn) {
@@ -2480,14 +2740,9 @@ Please output the content in this format:
                 const originalText = btn.innerText;
                 btn.innerText = "Disalin!";
                 btn.style.background = "rgba(34, 197, 94, 0.3)";
-                btn.style.color = "#fff";
-                btn.style.borderColor = "rgba(34, 197, 94, 0.5)";
-                
                 setTimeout(() => {
                     btn.innerText = originalText;
-                    btn.style.background = "rgba(255,255,255,0.1)";
-                    btn.style.color = "#fff";
-                    btn.style.borderColor = "rgba(255,255,255,0.2)";
+                    btn.style.background = "";
                 }, 1500);
             }
 
@@ -2503,6 +2758,11 @@ Please output the content in this format:
                 STATE_PITCH.currentResponse.slides.forEach((slide) => {
                     fullText += `━━━━━━━━━━━━━━━━━━\n\nSLIDE ${slide.slideNumber} PROMPT [${slide.label}]\n\n${slide.promptText}\n\n`;
                 });
+                
+                if (STATE_PITCH.currentResponse.finalExportPrompt) {
+                    fullText += `━━━━━━━━━━━━━━━━━━\n\nFINAL EXPORT — GABUNGKAN DECK\nBUKAN SLIDE TAMBAHAN\n\n${STATE_PITCH.currentResponse.finalExportPrompt}\n\n`;
+                }
+                
                 fullText += `━━━━━━━━━━━━━━━━━━`;
 
                 AppHelper.fallbackCopyTextToClipboard(fullText);
